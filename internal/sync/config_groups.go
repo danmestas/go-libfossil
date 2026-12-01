@@ -8,6 +8,7 @@ import (
 
 	"github.com/danmestas/go-libfossil/db"
 	"github.com/danmestas/go-libfossil/internal/auth"
+	"github.com/danmestas/go-libfossil/internal/shun"
 	"github.com/danmestas/go-libfossil/internal/xfer"
 )
 
@@ -88,11 +89,10 @@ var configScalars = []struct {
 	{"hash-policy", cfgProject}, {"comment-format", cfgProject},
 	{"mimetypes", cfgProject}, {"forbid-delta-manifests", cfgProject},
 	{"mv-rm-files", cfgProject},
-	// draft-fossil-submanifests-00 §6.3: the three sub-manifest settings
-	// are members of /project. No fossil release has them, so a fossil
-	// repository sends none.
+	// draft-fossil-submanifests-00 §6.3 and draft-fossil-sync-protocol-00
+	// §9.3.1: sub-manifest settings and erasure-key are members of /project.
 	{settingEnableSubmanifests, cfgProject}, {settingSubmanifestK, cfgProject},
-	{settingAutoRetune, cfgProject},
+	{settingAutoRetune, cfgProject}, {shun.SettingErasureKey, cfgProject},
 	{"ticket-table", cfgTicket}, {"ticket-common", cfgTicket},
 	{"ticket-change", cfgTicket}, {"ticket-newpage", cfgTicket},
 	{"ticket-viewpage", cfgTicket}, {"ticket-editpage", cfgTicket},
@@ -184,6 +184,13 @@ func configGroupCards(d *db.DB, mask int) ([]xfer.Card, error) {
 			return nil, err
 		}
 		cards = append(cards, tc...)
+		if t.mask == cfgShun {
+			sc, err := signedShunConfigCards(d)
+			if err != nil {
+				return nil, err
+			}
+			cards = append(cards, sc...)
+		}
 	}
 	for _, s := range configScalars {
 		if s.mask&mask == 0 {
@@ -293,12 +300,12 @@ func configRecord(t configTable, vals []string) string {
 // of that name, so a request for it reads nothing from fossil.
 const configScalarMarker = "/config"
 
-// submanifestConfigCards returns the /config cards of the three sub-manifest
-// settings the repository holds, which is what zit's reqconfig /config asks
-// for (draft-fossil-submanifests-00 §6.3).
+// submanifestConfigCards returns the /config cards of the sub-manifest
+// settings and erasure-key that the repository holds, which is what zit's
+// reqconfig /config asks for (submanifests §6.3, sync §9.3.1).
 func submanifestConfigCards(d *db.DB) ([]xfer.Card, error) {
 	var cards []xfer.Card
-	for _, name := range submanifestSettings {
+	for _, name := range append(append([]string(nil), submanifestSettings...), shun.SettingErasureKey) {
 		c, err := configScalarCard(d, name)
 		if err != nil {
 			return nil, err

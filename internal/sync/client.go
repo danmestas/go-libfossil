@@ -48,6 +48,13 @@ func (s *session) buildRequest(cycle int) (*xfer.Message, error) {
 		return nil, err
 	}
 	cards = append(cards, extra...)
+	// Sync §9.3.1: verified signed erasures the peer's /shun reply lacked go
+	// after every other card so a peer that refuses them has already read all
+	// file cards.
+	if s.erasuresOwed() {
+		cards = append(cards, s.pushErasureCards()...)
+		s.erasuresSent = true
+	}
 
 	// Login card computed LAST, prepended to the front.
 	// Nonce = SHA1 of all other cards encoded + random comment.
@@ -142,6 +149,11 @@ func (s *session) headerCards(cycle int) ([]xfer.Card, error) {
 	}
 	if s.cookie != "" {
 		cards = append(cards, &xfer.CookieCard{Value: s.cookie})
+	}
+	// Sync §9.3.1: request /shun on the first round of every pull/sync session
+	// and on any push carrying signed erasure rows.
+	if cycle == 0 && (s.opts.Pull || len(s.pushErasures) > 0) {
+		cards = append(cards, &xfer.ReqConfigCard{Name: configShunGroup})
 	}
 	return cards, nil
 }
@@ -836,6 +848,12 @@ func (s *session) closeReply(ctx context.Context, t *replyTally) error {
 	if err := s.loadDBPhantoms(); err != nil {
 		return fmt.Errorf("sync: load phantoms: %w", err)
 	}
+	if s.projectCode != "" {
+		if _, err := shun.ApplyDue(s.repo.DB(), s.projectCode, envNowUnix(s.env)); err != nil {
+			return fmt.Errorf("sync: apply due erasures: %w", err)
+		}
+	}
+	s.repliesSeen++
 	s.result.FilesRecvd += t.filesRecvd - t.unjudged
 	return nil
 }
@@ -944,6 +962,8 @@ func (s *session) handleReplyCard(ctx context.Context, card xfer.Card,
 			return false, err
 		}
 		s.handleReplyPragma(c)
+	case *xfer.ConfigCard:
+		return false, s.handleReplyShunConfig(c)
 	case *xfer.UVIGotCard, *xfer.UVFileCard, *xfer.UVGimmeCard:
 		return false, s.handleReplyUVCard(card)
 	case *xfer.SchemaCard, *xfer.XIGotCard, *xfer.XGimmeCard, *xfer.XRowCard, *xfer.XDeleteCard:
@@ -1184,6 +1204,9 @@ func (s *session) converged(t replyTally) (bool, error) {
 		return false, nil
 	}
 	if s.uvPending() {
+		return false, nil
+	}
+	if s.erasuresOwed() {
 		return false, nil
 	}
 	return !s.tablesPending(), nil

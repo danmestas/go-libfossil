@@ -1199,6 +1199,9 @@ func smReqConfigAtClone(f *smFixture) error {
 		for i, lines := range requests[from:] {
 			for _, line := range lines {
 				if strings.HasPrefix(line, "reqconfig ") {
+					if line == "reqconfig /shun" {
+						continue // sync §9.3.1 requests /shun on clone and every pull/sync
+					}
 					if line != "reqconfig /config" {
 						return -1, i
 					}
@@ -1218,7 +1221,7 @@ func smReqConfigAtClone(f *smFixture) error {
 		return err
 	}
 	if n, _ := count(cloneRounds); n != 0 {
-		return fmt.Errorf("a pull sent %d reqconfig cards", n)
+		return fmt.Errorf("a pull sent %d scalar reqconfig cards", n)
 	}
 	return nil
 }

@@ -9,6 +9,7 @@ import (
 	libfossil "github.com/danmestas/go-libfossil/internal/fsltype"
 	"github.com/danmestas/go-libfossil/internal/manifest"
 	"github.com/danmestas/go-libfossil/internal/repo"
+	"github.com/danmestas/go-libfossil/internal/shun"
 	"github.com/danmestas/go-libfossil/internal/uv"
 	"github.com/danmestas/go-libfossil/internal/xfer"
 	"github.com/danmestas/go-libfossil/simio"
@@ -200,6 +201,10 @@ type session struct {
 	xTableCache      map[string]*repo.TableDef  // cached table defs, lazily loaded
 	dephantomizeHook func(libfossil.FslID)      // called after phantom→real transition
 	cache            *content.Cache             // nil = passthrough to content.Expand
+	pushErasures     []shun.Row                 // verified signed rows this push/sync may send (§9.3.1)
+	peerShunRows     map[string]bool            // /shun rows the peer's reply already carried
+	repliesSeen      int                        // replies processed in this session
+	erasuresSent     bool                       // missing signed erasures already pushed once
 }
 
 func newSession(r *repo.Repo, opts SyncOpts) *session {
@@ -357,6 +362,9 @@ func Sync(ctx context.Context, r *repo.Repo, t Transport, opts SyncOpts) (result
 		return &s.result, fmt.Errorf("sync: load phantoms: %w", err)
 	}
 	if err := s.loadCursor(); err != nil {
+		return &s.result, err
+	}
+	if err := s.initErasures(); err != nil {
 		return &s.result, err
 	}
 

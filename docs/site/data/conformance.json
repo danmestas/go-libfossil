@@ -1,6 +1,6 @@
 {
-  "requirements": 644,
-  "covered": 644,
+  "requirements": 649,
+  "covered": 649,
   "partial": 0,
   "suites": [
     {
@@ -2073,13 +2073,13 @@
       "suite": "sync",
       "title": "Sync protocol",
       "draft": "draft-fossil-sync-protocol-00",
-      "requirements": 169,
-      "covered": 169,
+      "requirements": 174,
+      "covered": 174,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 354,
+      "cases": 359,
       "rows": [
         {
           "id": "SP-3.2-1",
@@ -2694,7 +2694,7 @@
           "section": "6.6",
           "status": "COVERED",
           "cases": 6,
-          "text": "Server: each card is checked against its capability (o read, i write, g clone, x private, a admin) and an error is emitted when it is lacking.",
+          "text": "Server: each card is checked against its capability (o read, i write, g clone, x private, a admin, s setup) and an error is emitted when it is lacking.",
           "notes": ""
         },
         {
@@ -3255,6 +3255,46 @@
           "status": "COVERED",
           "cases": 1,
           "text": "Server: a config card requires Admin; otherwise it emits error not authorized to push configuration and applies nothing.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-1",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Sender/Receiver: /shun rows travel as config /shun with MTIME 'UUID' scom 'SCOM'; signed erasures use e1:SIG:NOT-BEFORE:KIND[ REASON] signed with Ed25519 over zit-erasure-v1 LF PROJECT-CODE LF UUID LF MTIME LF NOT-BEFORE LF KIND LF REASON.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-2",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Client: adopts erasure-key (64 lowercase hex) from scalar /config on clone only; ordinary pull, push or sync never changes it, and a repository with no erasure-key neither applies nor accepts signed rows.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-3",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Client: sends reqconfig /shun on round 0 of pull/sync (and pushes carrying rows), records outside clone only rows verified against its pinned erasure-key, and pushes missing verified rows on the next round as config /shun cards after every other card.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-4",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Server: when pinning erasure-key, accepts pushed config /shun from a Write-authorized push when verified against that key (Admin not required) and refuses any other pushed /shun row with error not authorized to push configuration before any content of the request is stored; without erasure-key applies the Admin rule.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-5",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Receiver: folds /shun rows per UUID: plain rows shun immediately, otherwise newest verified row decides (erase active at clock \u003e= NOT-BEFORE, cancel neutralizes newest prior erase only when cancel MTIME \u003c erase NOT-BEFORE, unverified rows inert); once active, records plain row with SCOM \"erasure applied\".",
           "notes": ""
         },
         {

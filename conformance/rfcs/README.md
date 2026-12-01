@@ -21,17 +21,26 @@ changed and no section number moved.
 
 | File | zit check-in | zit artifact | SHA-256 |
 |---|---|---|---|
-| `draft-fossil-artifact-format-00.txt` | `68a3f76cb7` | `aa13f2e42c` | `0887d83d3c57c8b1…` |
+| `draft-fossil-artifact-format-00.txt` | `cd45d533a5` | `a87bdded85` | `343fbcd7230c797c…` |
 | `draft-fossil-repo-state-00.txt` | `68a3f76cb7` | `140fdf2d3b` | `137f0a573498bf27…` |
 | `draft-fossil-sync-protocol-00.txt` | `68a3f76cb7` | `62e9495f35` | `2195d9a18fe6bfaa…` |
 | `draft-fossil-delta-format-00.txt` | `62a7d1bb3f` | `d8025d6d75` | `6a28ee7e2e146f80…` |
-| `draft-fossil-submanifests-00.txt` | `e03d91943e57afa20c3fdeab159a23a8a5eab66c` (branch `horizon-rfc`) | `b9b19fa418` | `99ea094690fe1386…` |
+| `draft-fossil-submanifests-00.txt` | `a8cc82f108` | `2b3090b91e` | `8c4443976d344e83…` |
 | `draft-fossil-sparse-cone-00.txt` | `e6ee276c89` (branch `horizon-rfc`) | `c7ef80e7e1` | `2ecfc54f4b830938…` |
 | `draft-fossil-horizon-00.txt` | `39546186f4` | `127a0610c0` | `b1ce1b3f3efb807d…` |
 
 The delta-format and sub-manifest files are byte-identical at `68a3f76cb7`
 and `62a7d1bb3f`. The delta-format draft is unchanged since `3f86ff4261`
 (2026-10-17).
+
+The artifact-format copy at `cd45d533a5` (2026-10-22) adds one Appendix D
+bullet: §4.7.7 and Appendix B allow an empty H card (`H `) as Fossil writes
+when a forum thread's opening post is deleted (`threadtitle = value`).
+
+The sub-manifest copy at `a8cc82f108` (2026-11-02) adds one Appendix B bullet:
+§6.3 requires Setup (`s`), not Admin (`a`) alone, to push any of the three
+sub-manifest settings; refusing for want of Setup refuses only that card and
+draws `error not authorized to push configuration`.
 
 The sub-manifest draft (`draft-fossil-submanifests-00`) includes the sparse
 canonical-rewrite correction merged into `horizon-rfc` at the exact check-in

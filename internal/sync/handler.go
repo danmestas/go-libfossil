@@ -1288,7 +1288,7 @@ func (h *handler) handleDataCard(ctx context.Context, card xfer.Card) error {
 	case *xfer.ReqConfigCard:
 		return h.handleReqConfig(c)
 	case *xfer.ConfigCard:
-		h.handleConfigPush()
+		h.handleConfigPush(c)
 		return nil
 	case *xfer.UVIGotCard:
 		return h.handleUVIGot(c)
@@ -2045,11 +2045,17 @@ func (h *handler) sendAllClusters() error {
 
 // handleConfigPush answers a pushed config card. fossil's page_xfer refuses
 // one from a requester without Admin with a reset, this error and a break
-// (§9.3). It applies an Admin's through configure_receive, which this server
-// does not implement, so it refuses that too, naming why, rather than drop
-// the configuration while the push appears to succeed.
-func (h *handler) handleConfigPush() {
+// (§9.3). Pushing any sub-manifest setting additionally requires Setup (s),
+// not Admin alone (draft-fossil-submanifests-00 §6.3). It applies an Admin's
+// through configure_receive, which this server does not implement, so it
+// refuses that too, naming why, rather than drop the configuration while the
+// push appears to succeed.
+func (h *handler) handleConfigPush(c *xfer.ConfigCard) {
 	if !auth.IsAdmin(h.caps) {
+		h.breakLoop("not authorized to push configuration")
+		return
+	}
+	if isSubmanifestConfigPush(c) && !auth.IsSetup(h.caps) {
 		h.breakLoop("not authorized to push configuration")
 		return
 	}

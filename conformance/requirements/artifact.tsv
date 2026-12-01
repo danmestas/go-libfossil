@@ -3,7 +3,7 @@
 # (what the cases leave out). Requirements that cannot be observed in a
 # library (UI, wording, IANA, informative text) are not listed. The draft
 # records its corrections in Appendix D.
-# draft	draft-fossil-artifact-format-00.txt	0887d83d3c57c8b1964a870766e1940dfa071a1bdfba33eef50ef1b39e1779eb
+# draft	draft-fossil-artifact-format-00.txt	343fbcd7230c797c7a4b1ff109d7c9d54f84e8bce803289b331a44ee42139049
 AF-3.1-1	3.1	An artifact's name is the hash of its exact stored bytes, with nothing added, removed or transformed; a signed artifact's name covers its wrapper.
 AF-3.2-1	3.2	A 40-digit name is the SHA-1, and a 64-digit name the SHA3-256 (FIPS 202, not Keccak), of the raw bytes.
 AF-3.2-2	3.2	A candidate name of any length other than 40 or 64 is invalid.
@@ -72,6 +72,7 @@ AF-4.7.5-1	4.7.5	An E card carries a timestamp and a technote ID.
 AF-4.7.6-1	4.7.6	In a baseline manifest every F card carries a hash; a hashless F card needs a B card.
 AF-4.7.6-2	4.7.6	The third F token is the raw permission, accepted without validation; only the fourth is the old-name.
 AF-4.7.6-3	4.7.6	A producer that writes an old-name also writes an explicit permission token.
+AF-4.7.7-1	4.7.7	An H card carries an escape-decoded thread title with no content validation, including an empty title ("H "), and classifies the artifact as a forum post.
 AF-4.7.8-1	4.7.8	An absent J value and a present empty one (J, SP, name, SP, LF) both decode to the empty string, and a reader does not distinguish them.
 AF-4.7.9-1	4.7.9	A writer emits the K ticket ID in lowercase.
 AF-4.7.13-1	4.7.13	An empty P card is accepted.

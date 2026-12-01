@@ -56,15 +56,16 @@ type Deck struct {
 	W []byte
 	Z string
 
-	// cPresent, nPresent and pPresent record that a C, N or P card was present
-	// in the parsed manifest even when its value is empty, so Marshal can
-	// re-emit a present-but-empty C/N comment or a bare P card and the artifact
-	// round-trips. They are unexported because they matter only to the parse ->
-	// marshal round trip: a caller building a Deck sets a non-empty value, which
-	// Marshal still emits on its own, and the W card uses nil versus a non-nil
-	// empty slice for the same distinction. See §4.2 (empty trailing token) and
-	// §4.7.13.
+	// cPresent, hPresent, nPresent and pPresent record that a C, H, N or P card
+	// was present in the parsed manifest even when its value is empty, so Marshal
+	// can re-emit a present-but-empty C/H/N card or a bare P card and the
+	// artifact round-trips. They are unexported because they matter only to the
+	// parse -> marshal round trip: a caller building a Deck sets a non-empty
+	// value, which Marshal still emits on its own, and the W card uses nil versus
+	// a non-nil empty slice for the same distinction. See §4.2 (empty trailing
+	// token), §4.7.7 and §4.7.13.
 	cPresent bool
+	hPresent bool
 	nPresent bool
 	pPresent bool
 }
@@ -73,6 +74,12 @@ type Deck struct {
 // stores a check-in without one with a NULL comment.
 func (d *Deck) HasC() bool {
 	return d.C != "" || d.cPresent
+}
+
+// HasH reports whether the artifact carries an H card, empty or not. fossil
+// writes an empty H card when a forum thread's opening post is deleted (§4.7.7).
+func (d *Deck) HasH() bool {
+	return d.H != "" || d.hPresent
 }
 
 type FileCard struct {

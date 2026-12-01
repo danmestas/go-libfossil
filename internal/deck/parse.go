@@ -308,6 +308,7 @@ func parseCard(d *Deck, card byte, tokens []string) error {
 	case 'G':
 		return setHashCard(tokens, &d.G, "G-card", false)
 	case 'H':
+		d.hPresent = true
 		return setStringCard(tokens, &d.H, "title on H-card", true)
 	case 'I':
 		return setHashCard(tokens, &d.I, "I-card", false)
@@ -762,7 +763,7 @@ func inferType(d *Deck) ArtifactType {
 	// letters (draft-fossil-submanifests-00 §4.3).
 	case len(d.M) > 0:
 		return Cluster
-	case d.G != "" || d.H != "" || d.I != "":
+	case d.G != "" || d.HasH() || d.I != "":
 		return ForumPost
 	case d.A != nil:
 		return Attachment

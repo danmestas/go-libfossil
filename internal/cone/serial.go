@@ -103,9 +103,19 @@ func (c *Cone) Serialize() []byte {
 }
 
 // Digest is the SHA3-256 of the canonical form, in lowercase hex: the cache
-// key of §7, equal for equal coverage.
+// key of §7, equal for equal coverage. Request-scoped held entries (§6.1) are
+// mixed in when present so classifications and cursors key on them without
+// changing the serialized cone stored on disk.
 func (c *Cone) Digest() string {
-	return hash.SHA3(c.Serialize())
+	raw := c.Serialize()
+	if c.horizon != nil && c.horizon.held != "" {
+		buf := make([]byte, 0, len(raw)+1+len(c.horizon.held))
+		buf = append(buf, raw...)
+		buf = append(buf, 0)
+		buf = append(buf, c.horizon.held...)
+		return hash.SHA3(buf)
+	}
+	return hash.SHA3(raw)
 }
 
 // Parse reads a serialized cone. It rejects anything Serialize cannot emit,

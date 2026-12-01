@@ -318,6 +318,9 @@ func (cs *cloneSession) recordCursor() error {
 	if err != nil {
 		return err
 	}
+	if withHeld, herr := syncConeWithHeld(cs.repo.DB(), c); herr == nil && withHeld != nil {
+		c = withHeld
+	}
 	return storeCursor(cs.repo.DB(), cs.opts.Origin, c.Digest(), cursorRecord{peer: cs.peerCursor, local: end})
 }
 

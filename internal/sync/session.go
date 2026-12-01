@@ -273,7 +273,11 @@ func newSession(r *repo.Repo, opts SyncOpts) *session {
 		s.sparseReceived = map[string]bool{}
 		_, s.horizon = c.Horizon()
 		if s.horizon && opts.Origin != "" {
-			s.coneDigest = c.Digest()
+			if withHeld, herr := syncConeWithHeld(r.DB(), c); herr == nil && withHeld != nil {
+				s.coneDigest = withHeld.Digest()
+			} else {
+				s.coneDigest = c.Digest()
+			}
 		}
 	}
 

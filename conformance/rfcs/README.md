@@ -27,7 +27,7 @@ changed and no section number moved.
 | `draft-fossil-delta-format-00.txt` | `62a7d1bb3f` | `d8025d6d75` | `6a28ee7e2e146f80…` |
 | `draft-fossil-submanifests-00.txt` | `a8cc82f108` | `2b3090b91e` | `8c4443976d344e83…` |
 | `draft-fossil-sparse-cone-00.txt` | `e6ee276c89` (branch `horizon-rfc`) | `c7ef80e7e1` | `2ecfc54f4b830938…` |
-| `draft-fossil-horizon-00.txt` | `39546186f4` | `127a0610c0` | `b1ce1b3f3efb807d…` |
+| `draft-fossil-horizon-00.txt` | `b09ee3ed91` | `fb12cea6a2` | `0fc5e4a000c277b4…` |
 
 The delta-format and sub-manifest files are byte-identical at `68a3f76cb7`
 and `62a7d1bb3f`. The delta-format draft is unchanged since `3f86ff4261`
@@ -65,7 +65,14 @@ now requires the complete canonical structural affected range and verified
 partition basis, with fetch or explicit refusal when necessary nodes are
 absent. Section 5.1 permits outside payloads to be absent but does not
 require discarding already-held or demand-fetched payloads; §5.3 follows
-the corrected canonical-writing contract. The horizon copy is pinned at
+the corrected canonical-writing contract. The horizon copy is pinned at `b09ee3ed91` (2026-11-04), which zit 0.14.22
+carries; against the `39546186f4` copy it replaces, it adds two Appendix C
+normative changes: structural clones state their held entries via `pragma
+horizon-held` and origins serve the served set (`K` union descendants of each
+stated entry) and seed its entries (§5.2.1, §5.4, §6.1, §6.2); and §6.2.7
+drops any tied candidate another descends from through any parent (merge
+parents included) before breaking mtime ties by lowest full hash. The previous
+horizon copy was pinned at
 `39546186f4` (2026-10-24), which zit 0.7.3 (`version-0.7.3`, check-in
 `f18e3cc041`) carries; the interop tests run against zit 0.14.22. At that
 check-in the sparse-cone,

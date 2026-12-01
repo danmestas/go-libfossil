@@ -119,5 +119,9 @@ func requiredPathUnion(left, right *Cone) (*Cone, error) {
 			exclude = append(exclude, name)
 		}
 	}
-	return NewCone(include, exclude)
+	out, err := NewCone(include, exclude)
+	if err != nil || !(left.Parents() || right.Parents()) {
+		return out, err
+	}
+	return out.WithParents(true)
 }

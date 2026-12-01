@@ -76,36 +76,36 @@ Table of Contents
      1.4.  Requirements Language . . . . . . . . . . . . . . . . . .   4
    2.  Terminology . . . . . . . . . . . . . . . . . . . . . . . . .   4
    3.  The Cone Specification  . . . . . . . . . . . . . . . . . . .   4
-     3.1.  Location and Mutability . . . . . . . . . . . . . . . . .   4
+     3.1.  Location and Mutability . . . . . . . . . . . . . . . . .   5
      3.2.  Normalization . . . . . . . . . . . . . . . . . . . . . .   5
-     3.3.  Exclusions  . . . . . . . . . . . . . . . . . . . . . . .   5
-     3.4.  Literal Prefixes Only . . . . . . . . . . . . . . . . . .   6
-     3.5.  Amendment . . . . . . . . . . . . . . . . . . . . . . . .   6
-   4.  The Sparse Worktree . . . . . . . . . . . . . . . . . . . . .   6
+     3.3.  Exclusions  . . . . . . . . . . . . . . . . . . . . . . .   6
+     3.4.  Parent Levels . . . . . . . . . . . . . . . . . . . . . .   6
+     3.5.  Literal Prefixes Only . . . . . . . . . . . . . . . . . .   7
+     3.6.  Amendment . . . . . . . . . . . . . . . . . . . . . . . .   7
+   4.  The Sparse Worktree . . . . . . . . . . . . . . . . . . . . .   7
      4.1.  Materialization and Tracking  . . . . . . . . . . . . . .   7
-     4.2.  Commit Synthesis  . . . . . . . . . . . . . . . . . . . .   7
-     4.3.  The R Card  . . . . . . . . . . . . . . . . . . . . . . .   8
-     4.4.  Operations That Cross the Cone  . . . . . . . . . . . . .   8
+     4.2.  Commit Synthesis  . . . . . . . . . . . . . . . . . . . .   8
+     4.3.  The R Card  . . . . . . . . . . . . . . . . . . . . . . .   9
+     4.4.  Operations That Cross the Cone  . . . . . . . . . . . . .   9
      4.5.  Cost Properties . . . . . . . . . . . . . . . . . . . . .   9
-   5.  The Sparse Store  . . . . . . . . . . . . . . . . . . . . . .   9
-     5.1.  Holdings  . . . . . . . . . . . . . . . . . . . . . . . .   9
-     5.2.  The Third Phantom Class . . . . . . . . . . . . . . . . .   9
+   5.  The Sparse Store  . . . . . . . . . . . . . . . . . . . . . .  10
+     5.1.  Holdings  . . . . . . . . . . . . . . . . . . . . . . . .  10
+     5.2.  The Third Phantom Class . . . . . . . . . . . . . . . . .  10
      5.3.  Commit, Synchronization, and Correctness with Elided
-           Subtrees  . . . . . . . . . . . . . . . . . . . . . . . .  10
-     5.4.  Widening and Narrowing  . . . . . . . . . . . . . . . . .  10
-     5.5.  Hybrid Histories  . . . . . . . . . . . . . . . . . . . .  11
-   6.  Sync Protocol Extension . . . . . . . . . . . . . . . . . . .  11
-     6.1.  The Cone Pragma . . . . . . . . . . . . . . . . . . . . .  11
-     6.2.  Server Behavior . . . . . . . . . . . . . . . . . . . . .  12
-     6.3.  Graceful Degradation  . . . . . . . . . . . . . . . . . .  13
-     6.4.  Demand Fetch  . . . . . . . . . . . . . . . . . . . . . .  13
-     6.5.  Not an Authorization Boundary . . . . . . . . . . . . . .  14
-   7.  Interactions  . . . . . . . . . . . . . . . . . . . . . . . .  14
-   8.  Security Considerations . . . . . . . . . . . . . . . . . . .  14
-   9.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  15
-   10. Normative References  . . . . . . . . . . . . . . . . . . . .  15
-   Appendix A.  Implementation Sequencing  . . . . . . . . . . . . .  16
-   Appendix B.  Changes in This Revision . . . . . . . . . . . . . .  16
+           Subtrees  . . . . . . . . . . . . . . . . . . . . . . . .  11
+     5.4.  Widening and Narrowing  . . . . . . . . . . . . . . . . .  12
+     5.5.  Hybrid Histories  . . . . . . . . . . . . . . . . . . . .  12
+   6.  Sync Protocol Extension . . . . . . . . . . . . . . . . . . .  12
+     6.1.  The Cone Pragma . . . . . . . . . . . . . . . . . . . . .  12
+     6.2.  Server Behavior . . . . . . . . . . . . . . . . . . . . .  13
+     6.3.  Graceful Degradation  . . . . . . . . . . . . . . . . . .  14
+     6.4.  Demand Fetch  . . . . . . . . . . . . . . . . . . . . . .  15
+     6.5.  Not an Authorization Boundary . . . . . . . . . . . . . .  15
+   7.  Interactions  . . . . . . . . . . . . . . . . . . . . . . . .  15
+   8.  Security Considerations . . . . . . . . . . . . . . . . . . .  16
+   9.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  16
+   10. Normative References  . . . . . . . . . . . . . . . . . . . .  16
+   Appendix A.  Implementation Sequencing  . . . . . . . . . . . . .  17
 
 
 
@@ -114,7 +114,8 @@ Mestas                    Expires 22 April 2027                 [Page 2]
 Internet-Draft             Fossil Sparse Cones              October 2026
 
 
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  17
+   Appendix B.  Changes in This Revision . . . . . . . . . . . . . .  18
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  19
 
 1.  Introduction
 
@@ -161,7 +162,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    all files under a common directory prefix are adjacent.  A directory
    cone is consequently a contiguous key interval, and the set of tree
    nodes whose key range intersects it has size proportional to the cone
-   plus the spine.  This is the same property that directory-aligned
 
 
 
@@ -170,6 +170,7 @@ Mestas                    Expires 22 April 2027                 [Page 3]
 Internet-Draft             Fossil Sparse Cones              October 2026
 
 
+   plus the spine.  This is the same property that directory-aligned
    tree objects give other version control systems, arrived at from a
    balance-first construction.
 
@@ -210,6 +211,21 @@ Internet-Draft             Fossil Sparse Cones              October 2026
 
 3.  The Cone Specification
 
+
+
+
+
+
+
+
+
+
+
+Mestas                    Expires 22 April 2027                 [Page 4]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
 3.1.  Location and Mutability
 
    A worktree cone is checkout-local state, recorded with the checkout's
@@ -218,13 +234,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    affects any artifact's bytes or name.  Two clones of one repository
    MAY hold different cones.  A cone MAY be widened or narrowed at any
    time (Section 5.4).
-
-
-
-Mestas                    Expires 22 April 2027                 [Page 4]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
 
    A cone MAY carry members of kinds other than path prefixes, each
    defined by another document; the horizon member of draft-fossil-
@@ -258,6 +267,21 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    255 -- scattered-file profiles (individual root files beside
    directory subtrees) are first-class, not an abuse of the mechanism.
 
+
+
+
+
+
+
+
+
+
+
+Mestas                    Expires 22 April 2027                 [Page 5]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
 3.3.  Exclusions
 
    A cone MAY carry exclusion members: paths subtracted from the
@@ -272,16 +296,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    alternate along a nesting chain: a subtree excluded from an inclusion
    may itself contain a deeper re-inclusion.
 
-
-
-
-
-
-Mestas                    Expires 22 April 2027                 [Page 5]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
-
    Normalization extends to polarity: a member whose nearest covering
    member has the same polarity is redundant and MUST be removed; an
    exclusion no inclusion covers is a dead rule and MUST be refused --
@@ -293,7 +307,38 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    classifies as before; a range an exclusion intersects is classified
    per file.  The cost falls on the boundary, never on correctness.
 
-3.4.  Literal Prefixes Only
+3.4.  Parent Levels
+
+   A cone MAY carry the parents property.  It changes no decision a
+   member makes.  A path no member covers is covered when the cone has
+   the property and the path's directory is the root or a proper
+   ancestor directory of some inclusion member; a file member's own
+   directory qualifies.  A path an exclusion decides stays excluded,
+   even below a re-inclusion.  A cone with no path members cannot carry
+   the property.
+
+   The property answers the usual reason a narrow cone fails: a cone of
+   src/foo alone holds neither the root's build files nor the files of
+   src itself.  With the property the cone covers both, and still not
+   the files of a sibling subtree such as src/bar.  The canonical
+   serialization MUST mark a cone carrying the property with a version
+   distinct from that of the same cone without it, as for a member of
+   another kind (Section 3.1), so an implementation that does not
+   understand the property refuses the cone rather than drops it.  A key
+   range may hold a path the property covers and no member reaches;
+   range classification (Section 3.3) treats such a range as
+   intersecting the cone, so the cost again falls on the boundary.
+
+
+
+
+
+Mestas                    Expires 22 April 2027                 [Page 6]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
+3.5.  Literal Prefixes Only
 
    Members are literal path prefixes.  Pattern members (globs, character
    classes, suffix matches) are not part of this document: every
@@ -311,7 +356,7 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    standing: file members are how a profile picks individual files
    without adopting their directories.
 
-3.5.  Amendment
+3.6.  Amendment
 
    Editing a cone by wholesale replacement and editing it by member
    addition or removal are equivalent; an implementation SHOULD offer
@@ -327,17 +372,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    whether its manifests are flat or tree-structured.  On flat manifests
    it is purely algorithmic; its costs are stated in Section 4.5.
 
-
-
-
-
-
-
-Mestas                    Expires 22 April 2027                 [Page 6]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
-
 4.1.  Materialization and Tracking
 
    A checkout operation given a cone MUST materialize exactly the
@@ -348,6 +382,17 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    request to track a path outside the cone and the refusal MUST name
    the cone as the reason.  A diagnostic that merely reports a missing
    file, or alleges damage, does not conform.
+
+
+
+
+
+
+
+Mestas                    Expires 22 April 2027                 [Page 7]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
 
    All file-set enumeration flows through the shared enumeration
    interface required by Section 9.3 of [FossilSubManifests], with the
@@ -386,19 +431,24 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    not encoded in artifacts.  Before opaque reuse, the writer MUST
    either verify the relevant partition under the requested k from the
    descriptors and entries needed by the construction, or use trusted
-
-
-
-Mestas                    Expires 22 April 2027                 [Page 7]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
-
    local derivation evidence bound to the immutable parent identity,
    construction rules, and k.  Unknown or different parent k requires
    validation or reconstruction under the requested k, fetching any
    necessary nodes; it MUST NOT be treated as an unchecked caller
    precondition.
+
+
+
+
+
+
+
+
+
+Mestas                    Expires 22 April 2027                 [Page 8]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
 
    When construction or validation needs an absent adjacent node, the
    writer MUST resolve it through Section 6.4 or refuse explicitly
@@ -438,18 +488,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    applied.  Read operations on an uncovered path over a dense store
    read the store; the cone governs materialization, not readability.
 
-
-
-
-
-
-
-
-Mestas                    Expires 22 April 2027                 [Page 8]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
-
 4.5.  Cost Properties
 
    This section is informative.  On flat manifests every commit still
@@ -460,6 +498,14 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    cone plus the spine.  A commit additionally pays for its complete
    structural affected range and for establishing the applicable
    partition basis (Section 4.2); neither cost has a fixed cone-local
+
+
+
+Mestas                    Expires 22 April 2027                 [Page 9]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
    bound.  Tree manifests permit the sparse store of Section 5, while a
    flat manifest must itself remain dense.
 
@@ -494,18 +540,32 @@ Internet-Draft             Fossil Sparse Cones              October 2026
        Synchronization MUST NOT spontaneously request it, and its
        absence is healthy.
 
-   Elision is a local classification computed over the cone
-   specification, not a stored mark on the phantom record;
-   reclassification on cone change is recomputation, not migration.  A
-   consequence implementations SHOULD preserve: loss of the store-cone
 
 
 
-Mestas                    Expires 22 April 2027                 [Page 9]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Mestas                    Expires 22 April 2027                [Page 10]
 
 Internet-Draft             Fossil Sparse Cones              October 2026
 
 
+   Elision is a local classification computed over the cone
+   specification, not a stored mark on the phantom record;
+   reclassification on cone change is recomputation, not migration.  A
+   consequence implementations SHOULD preserve: loss of the store-cone
    specification reclassifies every elided phantom as a transit phantom,
    and the store then heals toward dense through ordinary
    synchronization.  Policy loss is never damage and never data loss; it
@@ -544,6 +604,20 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    otherwise-progressing reply, and honoring it here would let a refused
    clone terminate empty and report success.
 
+
+
+
+
+
+
+
+
+
+Mestas                    Expires 22 April 2027                [Page 11]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
 5.4.  Widening and Narrowing
 
    Widening the cone reclassifies the newly covered elided phantoms as
@@ -554,14 +628,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    references, and which rides the existing store-rewrite machinery and
    its exclusion locks.  Compaction MUST retain every manifest and sub-
    manifest node already held: a leaf's F cards are what classify the
-
-
-
-Mestas                    Expires 22 April 2027                [Page 10]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
-
    blobs it names as elided rather than transit phantoms, so dropping
    the leaf would reclassify them and make the next synchronization
    request them.  Compaction after narrowing is the only deletion in
@@ -601,22 +667,29 @@ Internet-Draft             Fossil Sparse Cones              October 2026
 
    pragma cone-not <member>
 
+
+
+Mestas                    Expires 22 April 2027                [Page 12]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
    A distinct pragma name rather than a prefix character, because every
    byte that could mark a member as negative is also a legal filename
    byte.  A server understanding cone but not cone-not would over-send;
    the requester's local filtering (Section 6.3) absorbs the surplus, so
    partial understanding degrades exactly as no understanding does.
 
+   A cone with the parents property (Section 3.4) sends each inclusion
+   as
 
+   pragma cone-parents <member>
 
-
-
-
-
-Mestas                    Expires 22 April 2027                [Page 11]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
+   instead of pragma cone <member>; exclusions travel as before.  A
+   request carrying both spellings is malformed and served densely.  A
+   server that does not understand cone-parents sees no inclusion and
+   serves densely; the requester's local filtering applies the same
+   predicate, so it keeps the same files.
 
    The collected members form the request's cone.  Its semantics: for
    check-in content, send spines, in-cone sub-manifest nodes, and in-
@@ -649,6 +722,14 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    elided by the filtering of Section 6.3 when they arrive.  A dense
    inventory thus costs a requester at most the out-of-cone blobs of
    check-ins announced in the same inventory; an out-of-cone name
+
+
+
+Mestas                    Expires 22 April 2027                [Page 13]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
    announced after the check-in that classifies it costs only the
    announcement.  A server that filters its inventory to the cone avoids
    that cost.  This document defines no inventory pagination.
@@ -666,13 +747,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    that a retained delta names as its source as a transit phantom
    whatever its cone classification, so that a server predating this
    rule costs bandwidth and never a stuck artifact.
-
-
-
-Mestas                    Expires 22 April 2027                [Page 12]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
 
 6.3.  Graceful Degradation
 
@@ -704,6 +778,14 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    correctness never depends on the pragma.  A peer that does not know
    the name ignores it under the pragma contract.
 
+
+
+
+Mestas                    Expires 22 April 2027                [Page 14]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
 6.4.  Demand Fetch
 
    An operation over a sparse store that crosses the cone (a merge
@@ -722,14 +804,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    applied deliberately).  With no configured peer to fetch from, the
    operation MUST refuse and the diagnostic MUST name the class (the
    count of artifacts elided by the sparse cone, and the absence of a
-
-
-
-Mestas                    Expires 22 April 2027                [Page 13]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
-
    peer) and MUST NOT describe the condition as missing or corrupt.  If
    a configured peer cannot supply required content, the operation MUST
    refuse with an explicit diagnostic identifying the unavailable
@@ -760,6 +834,14 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    prefix-anchored cache through the existing prefix-identity
    validation, with no cone term needed.
 
+
+
+
+Mestas                    Expires 22 April 2027                [Page 15]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
    Enumeration: the cone predicate lands once, at the shared enumeration
    interface, and every consumer inherits it.
 
@@ -778,13 +860,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    sparseness is not an authorization mechanism, and deployments
    requiring path-level secrecy need server-side access control
    independent of this document.
-
-
-
-Mestas                    Expires 22 April 2027                [Page 14]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
 
    The cone card enlarges the request-parse surface.  Member count and
    member length MUST be bounded with the same limits applied to F-card
@@ -815,6 +890,14 @@ Internet-Draft             Fossil Sparse Cones              October 2026
    [FossilRepoState]
               Hipp, D. R., Ed., Beal, S., and D. Shearer, "The Fossil
               Distributed Version Control System: Repository State",
+
+
+
+Mestas                    Expires 22 April 2027                [Page 16]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
               Work in Progress, Internet-Draft, draft-fossil-repo-state-
               00, 2026, <https://datatracker.ietf.org/doc/html/draft-
               fossil-repo-state-00>.
@@ -833,14 +916,6 @@ Internet-Draft             Fossil Sparse Cones              October 2026
               in Progress, Internet-Draft, draft-fossil-sync-protocol-
               00, 2026, <https://datatracker.ietf.org/doc/html/draft-
               fossil-sync-protocol-00>.
-
-
-
-
-Mestas                    Expires 22 April 2027                [Page 15]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -871,6 +946,14 @@ Appendix A.  Implementation Sequencing
        through 6.3); demand fetch (Section 6.4), which presupposes a
        saved synchronization peer.
 
+
+
+
+Mestas                    Expires 22 April 2027                [Page 17]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
    5.  Narrow-then-compact (Section 5.4), riding the existing rewrite
        machinery; last and least urgent.
 
@@ -885,18 +968,11 @@ Appendix B.  Changes in This Revision
       version refuses the cone, which is policy loss (Section 5.2).
       Normative change.
 
-   *  Section 3.2, Section 3.4, Section 3.6: Section 3.6 is removed and
-      Section 3.4 is the one statement of literal prefixes, with an
+   *  Section 3.2, Section 3.5, Section 3.6: Section 3.6 is removed and
+      Section 3.5 is the one statement of literal prefixes, with an
       unconditional rule for metacharacters; the member-count
       requirement appears once, in Section 3.2; Section 3.3 alone
       governs exclusions.  Normative change.
-
-
-
-Mestas                    Expires 22 April 2027                [Page 16]
-
-Internet-Draft             Fossil Sparse Cones              October 2026
-
 
    *  Section 6.2: a cone-aware server serves in full form any artifact
       whose delta base lies outside the keep set it computed for the
@@ -924,6 +1000,16 @@ Internet-Draft             Fossil Sparse Cones              October 2026
       reply acknowledgement pragma cone-served, with its direction,
       placement and receiver semantics.  Normative change.
 
+
+
+
+
+
+Mestas                    Expires 22 April 2027                [Page 18]
+
+Internet-Draft             Fossil Sparse Cones              October 2026
+
+
    *  Section 6.2: the per-round bound applies to the tree walk, not to
       the pull inventory; a cone request's inventory may be announced
       densely or filtered to the cone, and requesters rely on neither.
@@ -934,6 +1020,13 @@ Internet-Draft             Fossil Sparse Cones              October 2026
       those names are transit phantoms until classified; the former
       "costs it nothing beyond the announcement" held only for names
       already classified.  Clarification.
+
+   *  Section 3.4, Section 6.1: a cone MAY carry the parents property,
+      which covers a path no member decides when its directory is the
+      root or a proper ancestor directory of an inclusion; it is
+      serialized under a distinct version and its inclusions travel as
+      pragma cone-parents.  A request carrying both inclusion spellings
+      is malformed and served densely.  Normative change.
 
 Author's Address
 
@@ -949,4 +1042,23 @@ Author's Address
 
 
 
-Mestas                    Expires 22 April 2027                [Page 17]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Mestas                    Expires 22 April 2027                [Page 19]

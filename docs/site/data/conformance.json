@@ -1,6 +1,6 @@
 {
-  "requirements": 641,
-  "covered": 641,
+  "requirements": 644,
+  "covered": 644,
   "partial": 0,
   "suites": [
     {
@@ -4069,13 +4069,13 @@
       "suite": "sparsecone",
       "title": "Sparse cones",
       "draft": "draft-fossil-sparse-cone-00",
-      "requirements": 63,
-      "covered": 63,
+      "requirements": 66,
+      "covered": 66,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 121,
+      "cases": 124,
       "rows": [
         {
           "id": "SC-2-1",
@@ -4202,7 +4202,7 @@
           "section": "3.4",
           "status": "COVERED",
           "cases": 1,
-          "text": "Members are literal path prefixes; glob and pattern members are not part of the mechanism.",
+          "text": "A cone may carry the parents property, which changes no member decision and covers an undecided path when its directory is the root or a proper ancestor directory of an inclusion; exclusions still exclude and a cone with no path members cannot carry the property.",
           "notes": ""
         },
         {
@@ -4210,15 +4210,7 @@
           "section": "3.4",
           "status": "COVERED",
           "cases": 1,
-          "text": "A member names a directory subtree or a single file with equal standing.",
-          "notes": ""
-        },
-        {
-          "id": "SC-3.4-3",
-          "section": "3.4",
-          "status": "COVERED",
-          "cases": 1,
-          "text": "A metacharacter in a member is a literal character of the path: it is never expanded, and the member may be refused.",
+          "text": "A cone carrying the parents property serializes under a distinct version so a reader predating the property refuses it, and range classification treats ranges that may hold a parents-covered path as intersecting the cone.",
           "notes": ""
         },
         {
@@ -4226,20 +4218,44 @@
           "section": "3.5",
           "status": "COVERED",
           "cases": 1,
-          "text": "Amending a cone by wholesale replacement and by member addition or removal are equivalent, and the incremental form should be offered.",
+          "text": "Members are literal path prefixes; glob and pattern members are not part of the mechanism.",
           "notes": ""
         },
         {
           "id": "SC-3.5-2",
           "section": "3.5",
           "status": "COVERED",
-          "cases": 4,
-          "text": "Widening fetches what the cone newly covers (the policy form of demand fetch).",
+          "cases": 1,
+          "text": "A member names a directory subtree or a single file with equal standing.",
           "notes": ""
         },
         {
           "id": "SC-3.5-3",
           "section": "3.5",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "A metacharacter in a member is a literal character of the path: it is never expanded, and the member may be refused.",
+          "notes": ""
+        },
+        {
+          "id": "SC-3.6-1",
+          "section": "3.6",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Amending a cone by wholesale replacement and by member addition or removal are equivalent, and the incremental form should be offered.",
+          "notes": ""
+        },
+        {
+          "id": "SC-3.6-2",
+          "section": "3.6",
+          "status": "COVERED",
+          "cases": 4,
+          "text": "Widening fetches what the cone newly covers (the policy form of demand fetch).",
+          "notes": ""
+        },
+        {
+          "id": "SC-3.6-3",
+          "section": "3.6",
           "status": "COVERED",
           "cases": 1,
           "text": "Narrowing dematerializes and leaves reclamation to explicit compaction.",
@@ -4491,6 +4507,14 @@
           "status": "COVERED",
           "cases": 2,
           "text": "For check-in content a cone-scoped request asks for spines, in-cone sub-manifest nodes and in-cone blobs, and neither expects nor requests the remainder.",
+          "notes": ""
+        },
+        {
+          "id": "SC-6.1-3",
+          "section": "6.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "A cone with the parents property sends inclusions as pragma cone-parents instead of pragma cone; a request carrying both spellings is malformed and served densely without cone-served, and a peer that ignores cone-parents degrades via local filtering.",
           "notes": ""
         },
         {

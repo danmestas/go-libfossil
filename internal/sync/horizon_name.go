@@ -159,6 +159,7 @@ func (h *handler) refuseName() bool {
 type namedClone struct {
 	NamedHorizon
 	include, exclude []string // the store cone's path members
+	parents          bool     // the store cone's §3.4 parents property
 	sent             bool     // the current request carried horizon-name
 	content          bool     // a file card has arrived
 	settled          bool     // resolved, or left to resolve locally
@@ -185,6 +186,7 @@ func newNamedClone(opts CloneOpts) (*namedClone, error) {
 	n := &namedClone{NamedHorizon: *opts.Named}
 	if opts.StoreCone != nil {
 		n.include, n.exclude = opts.StoreCone.Include(), opts.StoreCone.Exclude()
+		n.parents = opts.StoreCone.Parents()
 	}
 	return n, nil
 }
@@ -206,7 +208,7 @@ func (n *namedClone) pathCone() *cone.Cone {
 	if len(n.include) == 0 {
 		return nil
 	}
-	c, err := cone.New(n.include, n.exclude)
+	c, err := cone.NewWithOptions(n.include, n.exclude, cone.Options{Parents: n.parents})
 	if err != nil {
 		panic("sync.namedClone.pathCone: " + err.Error())
 	}
@@ -219,7 +221,7 @@ func (n *namedClone) at(hash string, level cone.HorizonDepth) (*cone.Cone, error
 	if err != nil {
 		return nil, err
 	}
-	return cone.NewWithHorizon(n.include, n.exclude, nh)
+	return cone.NewWithOptions(n.include, n.exclude, cone.Options{Horizon: &nh, Parents: n.parents})
 }
 
 // pragmas are the horizon pragmas a clone request carries while the name is

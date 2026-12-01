@@ -2,7 +2,8 @@
 # Cases cover cone specification, sparse worktrees, store classification,
 # internal synchronization and explicit compaction. Scope notes preserve
 # incomplete behavior: incomplete file history, bounded request preprocessing
-# and public wiring. The text is horizon-rfc e6ee276c89, which carries zit
+# and public wiring. The text is zit check-in 2199ee2ef3 (zit 0.14.22), which
+# adds the §3.4 parents property and §6.1 pragma cone-parents on top of zit
 # #257-#260 and #262; the e03d91943e57 sparse canonical-writing correction is
 # exercised by the Appendix A.6 MAX, final-merge and parent-basis vectors.
 # Store cases include deliberately elided fixtures; sync cases exercise real
@@ -15,7 +16,7 @@
 # (src/cone.zig, byte-identical here and checked against zit in
 # testdata/zit-cones) and its exact-member removal.
 # Format: <id>\t<section>\t<requirement>[\t<scope note>]
-# draft	draft-fossil-sparse-cone-00.txt	2ecfc54f4b830938f825b8055286823c37d9af1f9e4a6fbcd132ed32241e00f2
+# draft	draft-fossil-sparse-cone-00.txt	c9d56d916d3a69ca5e868d7a9df96f80eab3be6283349977e02fc50a2d1edaef
 SC-2-1	2	A member covers a path when it equals the path or is a prefix of it ending at a '/' boundary; a cone has at least one inclusion member, and the absent cone covers everything (dense operation).
 SC-3.1-1	3.1	A worktree cone is checkout-local state recorded with the checkout's other local records; it is not an artifact, does not synchronize, and affects no artifact's bytes or name.
 SC-3.1-2	3.1	A cone may be widened or narrowed at any time.
@@ -31,12 +32,14 @@ SC-3.3-3	3.3	A member whose nearest covering member has the same polarity is red
 SC-3.3-4	3.3	An exclusion that no inclusion covers is a dead rule and is refused.
 SC-3.3-5	3.3	One path carried with both polarities is a contradiction and is refused.
 SC-3.3-6	3.3	A key range wholly inside an inclusion and outside every exclusion classifies as before; a range an exclusion intersects is classified per file, at no cost to correctness.
-SC-3.4-1	3.4	Members are literal path prefixes; glob and pattern members are not part of the mechanism.
-SC-3.4-2	3.4	A member names a directory subtree or a single file with equal standing.
-SC-3.4-3	3.4	A metacharacter in a member is a literal character of the path: it is never expanded, and the member may be refused.
-SC-3.5-1	3.5	Amending a cone by wholesale replacement and by member addition or removal are equivalent, and the incremental form should be offered.
-SC-3.5-2	3.5	Widening fetches what the cone newly covers (the policy form of demand fetch).
-SC-3.5-3	3.5	Narrowing dematerializes and leaves reclamation to explicit compaction.
+SC-3.4-1	3.4	A cone may carry the parents property, which changes no member decision and covers an undecided path when its directory is the root or a proper ancestor directory of an inclusion; exclusions still exclude and a cone with no path members cannot carry the property.
+SC-3.4-2	3.4	A cone carrying the parents property serializes under a distinct version so a reader predating the property refuses it, and range classification treats ranges that may hold a parents-covered path as intersecting the cone.
+SC-3.5-1	3.5	Members are literal path prefixes; glob and pattern members are not part of the mechanism.
+SC-3.5-2	3.5	A member names a directory subtree or a single file with equal standing.
+SC-3.5-3	3.5	A metacharacter in a member is a literal character of the path: it is never expanded, and the member may be refused.
+SC-3.6-1	3.6	Amending a cone by wholesale replacement and by member addition or removal are equivalent, and the incremental form should be offered.
+SC-3.6-2	3.6	Widening fetches what the cone newly covers (the policy form of demand fetch).
+SC-3.6-3	3.6	Narrowing dematerializes and leaves reclamation to explicit compaction.
 SC-4-1	4	The sparse worktree is available to any conforming repository, with flat or tree-structured manifests.
 SC-4.1-1	4.1	A checkout operation given a cone materializes exactly the covered files.
 SC-4.1-2	4.1	The managed-file record covers only in-cone files.
@@ -68,6 +71,7 @@ SC-5.4-2	5.4	Narrowing does not by itself delete held content; only explicit com
 SC-5.5-1	5.5	The flat prefix of a hybrid history holds its manifests densely; its content blobs may be elided by F-card classification.
 SC-6.1-1	6.1	A cone-scoped pull or clone adds one pragma cone card per inclusion member, encoded exactly as an F-card filename, and one pragma cone-not card per exclusion.
 SC-6.1-2	6.1	For check-in content a cone-scoped request asks for spines, in-cone sub-manifest nodes and in-cone blobs, and neither expects nor requests the remainder.
+SC-6.1-3	6.1	A cone with the parents property sends inclusions as pragma cone-parents instead of pragma cone; a request carrying both spellings is malformed and served densely without cone-served, and a peer that ignores cone-parents degrades via local filtering.
 SC-6.2-1	6.2	A cone-aware server walks each check-in's tree descending only nodes whose key range intersects the cone, emits the spine, the in-cone nodes and blobs, and bounds the per-round walk as a dense clone bounds its batches.
 SC-6.2-2	6.2	A cone-aware server does not serve a delta whose base is outside the keep set it computed for the request; it serves that artifact in full form.
 SC-6.2-3	6.2	A recipient treats a phantom that a retained delta names as its source as a transit phantom whatever its cone classification.

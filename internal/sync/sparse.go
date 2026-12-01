@@ -20,7 +20,12 @@ import (
 // Unknown pragmas remain ignored by peers that predate sparse transfer.
 // coneServedPragma acknowledges a reply that applied the request's whole cone
 // (draft-fossil-sparse-cone-00 §6.3). It travels only from server to client.
-const coneServedPragma = "cone-served"
+// coneParentsPragma spells an inclusion for a cone carrying the §3.4 parents
+// property (§6.1).
+const (
+	coneServedPragma  = "cone-served"
+	coneParentsPragma = "cone-parents"
+)
 
 // horizonPragma carries a request's horizon, `pragma horizon HASH RULE`, and
 // horizonServedPragma the level an origin serves it at, `pragma
@@ -47,8 +52,12 @@ func conePragmas(c *cone.Cone, offer string) []xfer.Card {
 		return nil
 	}
 	cards := make([]xfer.Card, 0, len(c.Include())+len(c.Exclude())+3)
+	incPragma := "cone"
+	if c.Parents() {
+		incPragma = coneParentsPragma
+	}
 	for _, m := range c.Include() {
-		cards = append(cards, &xfer.PragmaCard{Name: "cone", Values: []string{deck.FossilEncode(m)}})
+		cards = append(cards, &xfer.PragmaCard{Name: incPragma, Values: []string{deck.FossilEncode(m)}})
 	}
 	for _, m := range c.Exclude() {
 		cards = append(cards, &xfer.PragmaCard{Name: "cone-not", Values: []string{deck.FossilEncode(m)}})
@@ -79,71 +88,89 @@ func seedOffer(q db.Querier) (string, error) {
 	return hash.SHA3(held), nil
 }
 
+type coneScan struct {
+	include, exclude, held []string
+	horizon                *cone.Horizon
+	structural             bool
+	sawPlain, sawParents   bool
+	pathMalformed          bool
+}
+
+func (s *coneScan) addPath(p *xfer.PragmaCard) error {
+	if s.pathMalformed {
+		return nil
+	}
+	if len(p.Values) != 1 || len(p.Values[0]) > 2*cone.MaxMemberLen {
+		return fmt.Errorf("sparse cone: invalid member")
+	}
+	if p.Name == "cone" {
+		s.sawPlain = true
+	} else if p.Name == coneParentsPragma {
+		s.sawParents = true
+	}
+	if s.sawPlain && s.sawParents {
+		s.pathMalformed = true
+		s.include, s.exclude = nil, nil
+		return nil
+	}
+	if len(s.include)+len(s.exclude) >= cone.MaxMembers {
+		return fmt.Errorf("sparse cone: too many members")
+	}
+	m := deck.FossilDecode(p.Values[0])
+	if p.Name == "cone-not" {
+		s.exclude = append(s.exclude, m)
+	} else {
+		s.include = append(s.include, m)
+	}
+	return nil
+}
+
 // requestCone reads a request's cone: its path members and its horizon, at
 // the structural depth when the request carries horizon-structural, in
 // either order. A malformed horizon pragma is ignored, as zit ignores one,
-// and the last well-formed one stands.
+// and the last well-formed one stands. A request carrying both pragma cone
+// and pragma cone-parents is malformed and served densely for paths (§6.1).
 func requestCone(cards []xfer.Card) (*cone.Cone, error) {
-	var include, exclude, held []string
-	var horizon *cone.Horizon
-	structural := false
+	var s coneScan
 	for _, card := range cards {
 		p, ok := card.(*xfer.PragmaCard)
 		if !ok {
 			continue
 		}
-		if p.Name == horizonStructuralPragma {
-			structural = true
-			continue
-		}
-		if p.Name == horizonHeldPragma {
-			if len(p.Values) == 1 && hash.IsValidHash(p.Values[0]) && len(held) < cone.MaxHeldEntries {
-				held = append(held, p.Values[0])
+		switch p.Name {
+		case horizonStructuralPragma:
+			s.structural = true
+		case horizonHeldPragma:
+			if len(p.Values) == 1 && hash.IsValidHash(p.Values[0]) && len(s.held) < cone.MaxHeldEntries {
+				s.held = append(s.held, p.Values[0])
 			}
-			continue
-		}
-		if p.Name == horizonPragma {
+		case horizonPragma:
 			if h, ok := requestHorizon(p); ok {
-				horizon = &h
+				s.horizon = &h
 			}
-			continue
-		}
-		if p.Name != "cone" && p.Name != "cone-not" {
-			continue
-		}
-		if len(p.Values) != 1 || len(p.Values[0]) > 2*cone.MaxMemberLen {
-			return nil, fmt.Errorf("sparse cone: invalid member")
-		}
-		if len(include)+len(exclude) >= cone.MaxMembers {
-			return nil, fmt.Errorf("sparse cone: too many members")
-		}
-		m := deck.FossilDecode(p.Values[0])
-		if p.Name == "cone" {
-			include = append(include, m)
-		} else {
-			exclude = append(exclude, m)
+		case "cone", coneParentsPragma, "cone-not":
+			if err := s.addPath(p); err != nil {
+				return nil, err
+			}
 		}
 	}
-	if len(include)+len(exclude) == 0 && horizon == nil {
+	if len(s.include)+len(s.exclude) == 0 && s.horizon == nil {
 		return nil, nil
 	}
-	var c *cone.Cone
-	var err error
-	if horizon != nil {
-		if structural {
-			h, herr := cone.NewHorizon(horizon.Hash(), horizon.Rule(), cone.DepthStructural)
-			if herr != nil {
-				panic("sync.requestCone: a valid horizon failed to rebuild: " + herr.Error())
-			}
-			if len(held) > 0 {
-				h = h.WithHeld(held)
-			}
-			horizon = &h
+	if s.horizon != nil && s.structural {
+		h, herr := cone.NewHorizon(s.horizon.Hash(), s.horizon.Rule(), cone.DepthStructural)
+		if herr != nil {
+			panic("sync.requestCone: a valid horizon failed to rebuild: " + herr.Error())
 		}
-		c, err = cone.NewWithHorizon(include, exclude, *horizon)
-	} else {
-		c, err = cone.New(include, exclude)
+		if len(s.held) > 0 {
+			h = h.WithHeld(s.held)
+		}
+		s.horizon = &h
 	}
+	c, err := cone.NewWithOptions(s.include, s.exclude, cone.Options{
+		Horizon: s.horizon,
+		Parents: s.sawParents && !s.pathMalformed,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("sparse cone: %w", err)
 	}
@@ -253,7 +280,7 @@ func withDepth(c *cone.Cone, d cone.HorizonDepth) *cone.Cone {
 	if err != nil {
 		panic("sync.withDepth: " + err.Error())
 	}
-	out, err := cone.NewWithHorizon(c.Include(), c.Exclude(), nh)
+	out, err := c.WithHorizon(&nh)
 	if err != nil {
 		panic("sync.withDepth: " + err.Error())
 	}

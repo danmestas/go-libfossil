@@ -20,11 +20,24 @@ func (c *Cone) Exclude() []string {
 	return slices.Clone(c.exclude)
 }
 
-// Equal reports whether two cones have the same members, and so the same
-// coverage.
+// Parents reports whether the cone carries the §3.4 parents property.
+func (c *Cone) Parents() bool {
+	return c.parents
+}
+
+// WithParents returns c with its §3.4 parents property set to parents,
+// preserving path members and any horizon.
+func (c *Cone) WithParents(parents bool) (*Cone, error) {
+	return build(c.Include(), c.Exclude(), Options{Horizon: c.horizon, Parents: parents})
+}
+
+// Equal reports whether two cones have the same members and properties, and so
+// the same coverage.
 func (c *Cone) Equal(other *Cone) bool {
 	return slices.Equal(c.include, other.include) && slices.Equal(c.exclude, other.exclude) &&
-		(c.horizon == nil) == (other.horizon == nil) && (c.horizon == nil || *c.horizon == *other.horizon)
+		c.parents == other.parents &&
+		(c.horizon == nil) == (other.horizon == nil) &&
+		(c.horizon == nil || *c.horizon == *other.horizon)
 }
 
 // String lists the members in one sorted order, an exclusion marked with a
@@ -44,6 +57,9 @@ func (c *Cone) String() string {
 		}
 		b.WriteString(m)
 	})
+	if c.parents {
+		b.WriteString(" (parents)")
+	}
 	return b.String()
 }
 
@@ -63,28 +79,37 @@ func (c *Cone) eachMember(fn func(member string, exclude bool)) {
 	}
 }
 
-// Serialize returns the canonical form. With no exclusions and no horizon it
-// is version 1: the member count, then per member a u16 little-endian length
-// and the bytes, so such a cone keeps its digest across the later versions.
-// With exclusions: a 0x00 lead-in, the version byte, the total count, then
-// per member a polarity flag (0 include, 1 exclude), the length and the
-// bytes, in one sorted order (§3.1, §3.3). With a horizon, version 3: the
-// same, with the horizon's rule, depth, hash length and hash between the
-// count and the members (draft-fossil-horizon-00 §3.3).
+// Serialize returns the canonical form. With no exclusions, horizon, or
+// parents it is version 1: the member count, then per member a u16
+// little-endian length and the bytes, so such a cone keeps its digest across
+// later versions. With exclusions: 0x00 lead-in, version 2, total count, then
+// per member a polarity flag (0 include, 1 exclude), length and bytes in one
+// sorted order (§3.1, §3.3). With a horizon, version 3 adds rule, depth, hash
+// length and hash between count and members (draft-fossil-horizon-00 §3.3).
+// With the §3.4 parents property, versions 4 and 5 carry the version-2 and
+// version-3 layouts respectively.
 func (c *Cone) Serialize() []byte {
 	total := len(c.include) + len(c.exclude)
-	if (len(c.include) == 0 && c.horizon == nil) || total > MaxMembers {
+	if (len(c.include) == 0 && c.horizon == nil) || total > MaxMembers || (c.parents && len(c.include) == 0) {
 		panic("cone.Serialize: cone was not built by New")
 	}
-	flagged := len(c.exclude) > 0 || c.horizon != nil
+	flagged := len(c.exclude) > 0 || c.horizon != nil || c.parents
 	var out []byte
 	switch {
 	case c.horizon != nil:
 		h := c.horizon
-		out = append(out, 0, serialVersionHorizon, byte(total), byte(h.rule), byte(h.depth), byte(len(h.hash)))
+		ver := byte(serialVersionHorizon)
+		if c.parents {
+			ver = serialVersionHorizonParents
+		}
+		out = append(out, 0, ver, byte(total), byte(h.rule), byte(h.depth), byte(len(h.hash)))
 		out = append(out, h.hash...)
 	case flagged:
-		out = append(out, 0, serialVersionExclusions, byte(total))
+		ver := byte(serialVersionExclusions)
+		if c.parents {
+			ver = serialVersionExclusionsParents
+		}
+		out = append(out, 0, ver, byte(total))
 	default:
 		out = append(out, byte(total))
 	}
@@ -125,7 +150,7 @@ func Parse(data []byte) (*Cone, error) {
 	if len(data) == 0 {
 		return nil, fmt.Errorf("%w: empty serialized cone", ErrInvalidMember)
 	}
-	h, offset, count, err := parseHeader(data)
+	h, parents, offset, count, err := parseHeader(data)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +162,7 @@ func Parse(data []byte) (*Cone, error) {
 	if err != nil {
 		return nil, err
 	}
-	c, err := build(include, exclude, h)
+	c, err := build(include, exclude, Options{Horizon: h, Parents: parents})
 	if err != nil {
 		return nil, err
 	}
@@ -151,36 +176,37 @@ func Parse(data []byte) (*Cone, error) {
 	return c, nil
 }
 
-// parseHeader reads the version lead-in, the count and, for version 3, the
-// horizon, returning the offset of the first member.
-func parseHeader(data []byte) (h *Horizon, offset, count int, err error) {
+// parseHeader reads the version lead-in, the count, the parents flag (versions
+// 4 and 5) and, for versions 3 and 5, the horizon, returning the offset of the
+// first member.
+func parseHeader(data []byte) (h *Horizon, parents bool, offset, count int, err error) {
 	// A version-1 form opens with its nonzero count; a later one with 0x00,
 	// the version byte and the count.
 	if data[0] != 0 {
-		return nil, 1, int(data[0]), nil
+		return nil, false, 1, int(data[0]), nil
 	}
 	if len(data) < 3 {
-		return nil, 0, 0, fmt.Errorf("%w: truncated serialized cone", ErrInvalidMember)
+		return nil, false, 0, 0, fmt.Errorf("%w: truncated serialized cone", ErrInvalidMember)
 	}
 	switch data[1] {
-	case serialVersionExclusions:
-		return nil, 3, int(data[2]), nil
-	case serialVersionHorizon:
+	case serialVersionExclusions, serialVersionExclusionsParents:
+		return nil, data[1] == serialVersionExclusionsParents, 3, int(data[2]), nil
+	case serialVersionHorizon, serialVersionHorizonParents:
 		const fixed = 6 // lead-in, version, count, rule, depth, hash length
 		if len(data) < fixed {
-			return nil, 0, 0, fmt.Errorf("%w: truncated horizon", ErrInvalidMember)
+			return nil, false, 0, 0, fmt.Errorf("%w: truncated horizon", ErrInvalidMember)
 		}
 		n := int(data[5])
 		if (n != 40 && n != 64) || len(data)-fixed < n {
-			return nil, 0, 0, fmt.Errorf("%w: bad horizon hash length", ErrInvalidMember)
+			return nil, false, 0, 0, fmt.Errorf("%w: bad horizon hash length", ErrInvalidMember)
 		}
 		hz, err := NewHorizon(string(data[fixed:fixed+n]), HorizonRule(data[3]), HorizonDepth(data[4]))
 		if err != nil {
-			return nil, 0, 0, fmt.Errorf("%w: %v", ErrInvalidMember, err)
+			return nil, false, 0, 0, fmt.Errorf("%w: %v", ErrInvalidMember, err)
 		}
-		return &hz, fixed + n, int(data[2]), nil
+		return &hz, data[1] == serialVersionHorizonParents, fixed + n, int(data[2]), nil
 	}
-	return nil, 0, 0, fmt.Errorf("%w: unknown serialized cone version", ErrInvalidMember)
+	return nil, false, 0, 0, fmt.Errorf("%w: unknown serialized cone version", ErrInvalidMember)
 }
 
 // parseMembers reads count members starting at offset, each with a polarity
@@ -221,10 +247,11 @@ func parseMembers(data []byte, offset, count int, flagged bool) (include, exclud
 }
 
 // With returns the cone with include added as inclusions and exclude as
-// exclusions, renormalized: the incremental amendment of §3.5, equivalent to
+// exclusions, renormalized: the incremental amendment of §3.6, equivalent to
 // restating every member.
 func (c *Cone) With(include, exclude []string) (*Cone, error) {
-	return build(append(c.Include(), include...), append(c.Exclude(), exclude...), c.horizon)
+	return build(append(c.Include(), include...), append(c.Exclude(), exclude...),
+		Options{Horizon: c.horizon, Parents: c.parents})
 }
 
 // Without returns the cone with every member equal to one of paths removed,
@@ -233,5 +260,6 @@ func (c *Cone) With(include, exclude []string) (*Cone, error) {
 // inclusion an exclusion depends on is ErrDeadExclusion.
 func (c *Cone) Without(paths []string) (*Cone, error) {
 	drop := func(m string) bool { return slices.Contains(paths, m) }
-	return build(slices.DeleteFunc(c.Include(), drop), slices.DeleteFunc(c.Exclude(), drop), c.horizon)
+	return build(slices.DeleteFunc(c.Include(), drop), slices.DeleteFunc(c.Exclude(), drop),
+		Options{Horizon: c.horizon, Parents: c.parents})
 }

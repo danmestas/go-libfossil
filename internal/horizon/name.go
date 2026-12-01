@@ -65,17 +65,20 @@ func ResolveName(q db.Querier, name string, depth uint32) (Resolved, error) {
 // namedCheckin is the check-in name names before any step back.
 func namedCheckin(q db.Querier, name string) (libfossil.FslID, error) {
 	if name == NameTip {
-		return bestCheckin(q, `SELECT e.objid, b.uuid, e.mtime FROM event e JOIN blob b ON b.rid=e.objid
+		return bestCheckin(q, `SELECT e.objid, b.uuid, CAST(e.mtime AS REAL)
+			FROM event e JOIN blob b ON b.rid=e.objid
 			WHERE e.type='ci' ORDER BY e.mtime DESC, b.uuid ASC`)
 	}
 	if isFullHash(name) {
-		rid, err := bestCheckin(q, `SELECT e.objid, b.uuid, e.mtime FROM blob b
-			JOIN event e ON e.objid=b.rid AND e.type='ci' WHERE b.uuid=?`, strings.ToLower(name))
+		rid, err := bestCheckin(q, `SELECT e.objid, b.uuid, CAST(e.mtime AS REAL)
+			FROM blob b JOIN event e ON e.objid=b.rid AND e.type='ci'
+			WHERE b.uuid=?`, strings.ToLower(name))
 		if !errors.Is(err, ErrNameNotFound) {
 			return rid, err
 		}
 	}
-	return bestCheckin(q, `SELECT e.objid, b.uuid, e.mtime FROM tagxref x JOIN tag t ON t.tagid=x.tagid
+	return bestCheckin(q, `SELECT e.objid, b.uuid, CAST(e.mtime AS REAL)
+		FROM tagxref x JOIN tag t ON t.tagid=x.tagid
 		JOIN event e ON e.objid=x.rid AND e.type='ci' JOIN blob b ON b.rid=e.objid
 		WHERE t.tagname=? AND x.tagtype>0 ORDER BY e.mtime DESC, b.uuid ASC`, "sym-"+name)
 }

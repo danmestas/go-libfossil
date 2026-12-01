@@ -105,7 +105,7 @@ func checkSemantics(d *Deck) error {
 	case ForumPost:
 		// §5.4: a post is either a new thread (H) or a reply (I), not both, and
 		// a forum post has at most one parent.
-		if d.H != "" && d.I != "" {
+		if d.HasH() && d.I != "" {
 			return fmt.Errorf("a forum post cannot carry both an H-card and an I-card")
 		}
 		if len(d.P) > 1 {

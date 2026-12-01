@@ -550,6 +550,24 @@ var cardCases = []artifactCase{
 		edit(baseManifest, "F a.txt "+h1+"\n", "F a.txt "+h1+" old.txt\n"),
 		cardIs("F[0]", func(d *deck.Deck) string { return d.F[0].Perm + "|" + d.F[0].OldName },
 			"old.txt|")),
+	// Section 4.7.7: fossil writes an empty H card ("H \n") when a thread's
+	// opening post is deleted; it still classifies the artifact as ForumPost,
+	// round-trips, and still conflicts with an I card (§5.4).
+	accepted("artifact.4.7.7.h-empty-title", "AF-4.7.7-1",
+		"D "+ts+"\nH \nU alice\nW 0\n\n",
+		func(d *deck.Deck) error {
+			if d.Type != deck.ForumPost {
+				return want("Type", int(d.Type), int(deck.ForumPost))
+			}
+			if !d.HasH() || d.H != "" {
+				return expectf("HasH=%v H=%q, want true and empty", d.HasH(), d.H)
+			}
+			return nil
+		}),
+	rejected("artifact.4.7.7.h-bare-reject", "AF-4.7.7-1",
+		edit(baseForum, "I "+h2+"\n", "H\n")),
+	rejected("artifact.4.7.7.h-empty-with-i", "AF-5.4-3",
+		edit(baseForum, "I "+h2+"\n", "H \nI "+h2+"\n")),
 	accepted("artifact.4.7.j-absent-value", "AF-4.7.8-1",
 		edit(baseTicket, "J status Open", "J status"),
 		cardIs("J[1].Value", func(d *deck.Deck) string { return d.J[1].Value }, "")),

@@ -822,26 +822,6 @@ Internet-Draft            Fossil Sub-Manifests              October 2026
    valid pinned value when the enable-submanifests setting (Section 8.1)
    is first turned on, k is selected and pinned as specified below.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Hipp, et al.              Expires 22 April 2027                [Page 15]
-
-Internet-Draft            Fossil Sub-Manifests              October 2026
-
-
    The three settings travel by configuration exchange under
    [FossilSync], Section 9.3, as scalar entries: a client requests them
    with reqconfig /config, the scalar marker of that section, not a
@@ -853,8 +833,27 @@ Internet-Draft            Fossil Sub-Manifests              October 2026
    repository that could not retrieve the settings MUST leave enable-
    submanifests false until an authorized exchange retrieves them.  A
    supporting server answers the request with the three entries when the
-   requester holds Read permission; pushing any of the three is subject
-   to that section's Admin authorization.
+   requester holds Read permission.  Pushing any of the three requires
+
+
+
+Hipp, et al.              Expires 22 April 2027                [Page 15]
+
+Internet-Draft            Fossil Sub-Manifests              October 2026
+
+
+   the Setup capability of [FossilSync], Section 6.6, not Admin alone:
+   the settings decide how every later commit is encoded in each
+   repository that adopts them.  A supporting server MUST NOT apply a
+   pushed entry for any of the three from a client lacking Setup, MUST
+   leave that setting's value unchanged, and MUST report error not
+   authorized to push configuration.  The refusal is of that card alone:
+   other entries in the same message need only that section's Admin
+   authorization and apply as they would without it.  Fossil ends card
+   processing at a configuration card it refuses under that section, so
+   a server that does the same at this refusal applies the entries
+   before the refused card and not those after it, and card order
+   decides what such a server applies.
 
    A receiver validates the adopted state: enable-submanifests true
    requires a submanifest-k from 1 to 12 inclusive, and an adoption that
@@ -890,6 +889,7 @@ Internet-Draft            Fossil Sub-Manifests              October 2026
    leaf artifact i, including every card and terminating LF.  Let S be
    the sum of the complete serialized byte lengths, including LF, of
    every S card in the manifest or an interior sub-manifest whose hash
+   names a leaf.  The cost is C(k) = S + (sum(L_i * L_i) / sum(L_i))
 
 
 
@@ -898,7 +898,6 @@ Hipp, et al.              Expires 22 April 2027                [Page 16]
 Internet-Draft            Fossil Sub-Manifests              October 2026
 
 
-   names a leaf.  The cost is C(k) = S + (sum(L_i * L_i) / sum(L_i))
    bytes.  The implementation SHOULD choose the candidate with the
    lowest C(k), and MUST choose the lowest k among candidates with equal
    minimum cost.  If no value is a candidate, automatic selection has no
@@ -946,6 +945,7 @@ Internet-Draft            Fossil Sub-Manifests              October 2026
    Because a re-tune can reduce sharing and increase the artifact bytes
    introduced by the next commit, a re-tune MUST be manual and operator-
    initiated unless automatic re-tuning is authorized below.  An
+   implementation MAY advise of drift from the analyzed optimum at any
 
 
 
@@ -954,7 +954,6 @@ Hipp, et al.              Expires 22 April 2027                [Page 17]
 Internet-Draft            Fossil Sub-Manifests              October 2026
 
 
-   implementation MAY advise of drift from the analyzed optimum at any
    time.  A writer MAY re-tune automatically only while the repository's
    submanifest-auto-retune setting -- a project-scope boolean, default
    false -- is true.  That setting MUST NOT be enabled by default or
@@ -1001,6 +1000,7 @@ Internet-Draft            Fossil Sub-Manifests              October 2026
    one-pass scan at construction.  The construction is that of Merkle
    Search Trees [MST], with the standard content-defined-chunking group-
    limit corrective [FastCDC].
+
 
 
 
@@ -2001,14 +2001,14 @@ Internet-Draft            Fossil Sub-Manifests              October 2026
       explicit refusal, and add MAX, final-merge, and unknown/
       different-k regression vectors.  Normative change.
 
+   *  Section 6.3: pushing any of the three settings requires Setup
+      ([FossilSync], Section 6.6), not Admin alone; a card refused for
+      want of Setup refuses only itself, leaves its setting unchanged
+      and draws error not authorized to push configuration, and other
+      entries in the same message still need only Admin.  Normative
+      change.
+
 Authors' Addresses
-
-   D. Richard Hipp (editor)
-   Fossil
-
-
-   Stephan Beal
-   libfossil
 
 
 
@@ -2018,17 +2018,17 @@ Hipp, et al.              Expires 22 April 2027                [Page 36]
 Internet-Draft            Fossil Sub-Manifests              October 2026
 
 
+   D. Richard Hipp (editor)
+   Fossil
+
+
+   Stephan Beal
+   libfossil
+
+
    Dan Shearer
    Email: dan@shearer.org
    URI:   https://shearer.org
-
-
-
-
-
-
-
-
 
 
 

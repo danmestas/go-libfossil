@@ -1,19 +1,19 @@
 {
-  "requirements": 636,
-  "covered": 636,
+  "requirements": 638,
+  "covered": 638,
   "partial": 0,
   "suites": [
     {
       "suite": "artifact",
       "title": "Artifact format",
       "draft": "draft-fossil-artifact-format-00",
-      "requirements": 115,
-      "covered": 115,
+      "requirements": 116,
+      "covered": 116,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 532,
+      "cases": 535,
       "rows": [
         {
           "id": "AF-3.1-1",
@@ -560,6 +560,14 @@
           "notes": ""
         },
         {
+          "id": "AF-4.7.7-1",
+          "section": "4.7.7",
+          "status": "COVERED",
+          "cases": 2,
+          "text": "An H card carries an escape-decoded thread title with no content validation, including an empty title (\"H \"), and classifies the artifact as a forum post.",
+          "notes": ""
+        },
+        {
           "id": "AF-4.7.8-1",
           "section": "4.7.8",
           "status": "COVERED",
@@ -731,7 +739,7 @@
           "id": "AF-5.4-3",
           "section": "5.4",
           "status": "COVERED",
-          "cases": 1,
+          "cases": 2,
           "text": "A forum post does not have both an H card and an I card.",
           "notes": ""
         },
@@ -3431,13 +3439,13 @@
       "suite": "submanifest",
       "title": "Sub-manifests",
       "draft": "draft-fossil-submanifests-00",
-      "requirements": 76,
-      "covered": 76,
+      "requirements": 77,
+      "covered": 77,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 143,
+      "cases": 144,
       "rows": [
         {
           "id": "SM-3.1-1",
@@ -3845,6 +3853,14 @@
           "status": "COVERED",
           "cases": 3,
           "text": "Automatic selection costs every k from 1 to 12 over the current check-in's entries under the sha3 policy, C(k) = S + sum(L*L)/sum(L), choosing the least cost and the lowest k on a tie; with no candidate it has no result. With no checkout the current check-in is the newest leaf of the main branch. The snapshot choice k_s is refined by replaying the last 200 check-ins under k_s - 1, k_s and k_s + 1, as zit refines it.",
+          "notes": ""
+        },
+        {
+          "id": "SM-6.3-8",
+          "section": "6.3",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Pushing any of the three sub-manifest settings requires Setup (s), not Admin (a) alone; a server refuses an Admin without Setup with error not authorized to push configuration and leaves the setting unchanged.",
           "notes": ""
         },
         {

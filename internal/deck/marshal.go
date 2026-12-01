@@ -142,7 +142,7 @@ func marshalCardsGHIJKL(b *strings.Builder, d *Deck) {
 	if d.G != "" {
 		fmt.Fprintf(b, "G %s\n", d.G)
 	}
-	if d.H != "" {
+	if d.HasH() {
 		fmt.Fprintf(b, "H %s\n", FossilEncode(d.H))
 	}
 	if d.I != "" {

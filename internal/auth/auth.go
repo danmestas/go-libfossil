@@ -32,6 +32,10 @@ func CanClone(caps string) bool       { return HasCapability(caps, 'g') || isAdm
 func CanPushUV(caps string) bool      { return HasCapability(caps, 'y') }
 func CanSyncPrivate(caps string) bool { return HasCapability(caps, 'x') }
 
+// IsSetup reports fossil's Setup permission (s), which implies Admin and
+// every other capability (draft-fossil-sync-protocol-00 §6.6).
+func IsSetup(caps string) bool { return HasCapability(caps, 's') }
+
 // IsAdmin reports fossil's Admin permission: a, or s (Setup), which implies
 // it (login.c login_set_capabilities).
 func IsAdmin(caps string) bool { return HasCapability(caps, 'a') || HasCapability(caps, 's') }

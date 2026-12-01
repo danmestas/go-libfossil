@@ -1,0 +1,6 @@
+# rfc-vector: inert on disk. Leading "#" lines are stripped at load.
+# Without them Fossil crosslinks this blob as a live artifact into every clone.
+error Fossil\sversion\s2.0\sor\slater\srequired.
+clone_seqno 0
+push 34302acad64fe2397bd907704dec457899e2f9a3 c85e3efddf993e86e8325d08672ea94bdba6c2c4
+# timestamp 2026-07-02T18:26:49 errors 0

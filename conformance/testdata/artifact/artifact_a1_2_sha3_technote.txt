@@ -1,0 +1,15 @@
+# rfc-vector: inert on disk. Leading "#" lines are stripped at load.
+# Without them Fossil crosslinks this blob as a live artifact into every clone.
+C Test\stech-note
+D 2017-12-06T15:36:24.287
+E 2013-08-26T07:35:00 bfdf42305400f6caa441fa816cb89231e90f8c82
+P 94694585cd2f85f75b4316515bbb09aa7e9acaa5
+N text/x-fossil-wiki
+T +bgcolor * #c0f0ff
+U drh
+W 415
+This technote is only for test-purposes.
+
+The original version of this technote had an empty C-card demonstrating that the C-card in event artifacts are optional. Even when doing a "fossil rebuild" using fossil version 1.22, this events displays fine. Of course, making the Timeline Comment non-empty would be better. But nothing in Fossil prevents leaving this line empty, so the C-card could as well be left out.
+
+Z a7789c6da4c12b8feb6e290f3083f5f0

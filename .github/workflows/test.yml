@@ -24,8 +24,8 @@ env:
   # own server, checked against the release's SHA256SUMS. The interop and
   # horizon-seed tests compare bytes with it, so a missing zit must fail the
   # run, not skip it.
-  ZIT_VERSION: "0.14.12"
-  ZIT_SHA256: "0f8136c962109edd06295d2f07fe1abb7bc29a300352dd17f765c5a2214d99f8"
+  ZIT_VERSION: "0.14.22"
+  ZIT_SHA256: "9463addd290e2c3c3c70bb2fda99558efcb4ca8c3e32f64765a1f67266510f84"
 
 jobs:
   test:
@@ -177,6 +177,22 @@ jobs:
             exit 1
           fi
           fossil version
+      - name: Cache pinned zit
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/zit-release
+          key: zit-linux-x86_64-${{ env.ZIT_VERSION }}-${{ env.ZIT_SHA256 }}
+      - name: Install pinned zit
+        run: |
+          tarball="$HOME/.cache/zit-release/zit-${ZIT_VERSION}-linux-x86_64.tar.gz"
+          if ! echo "${ZIT_SHA256}  ${tarball}" | sha256sum -c - >/dev/null 2>&1; then
+            mkdir -p "$(dirname "$tarball")"
+            curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$tarball" \
+              "https://fossil.craftdesign.group/zit/uv/releases/${ZIT_VERSION}/zit-${ZIT_VERSION}-linux-x86_64.tar.gz"
+          fi
+          echo "${ZIT_SHA256}  ${tarball}" | sha256sum -c -
+          sudo tar -xzf "$tarball" -C /usr/local/bin --strip-components=1 "zit-${ZIT_VERSION}/zit"
+          zit version
       - name: Warm Fossil global config
         # Same single-threaded warm-up as the modernc leg -- see the comment
         # there for why `fossil version` does not cover this, and why the first
@@ -191,6 +207,8 @@ jobs:
       - name: Unit tests (ncruces)
         env:
           REQUIRE_FOSSIL_BIN: "1"
+          REQUIRE_ZIT_BIN: "1"
+          REQUIRE_ZIT_SEED_DATE: "1"
         run: GOWORK=off go test -tags test_ncruces $(GOWORK=off go list ./... | grep -v '/dst') -count=1 -timeout=10m
       - name: DST (ncruces)
         run: GOWORK=off go test -tags test_ncruces ./dst/... -count=1 -timeout=300s

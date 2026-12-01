@@ -1,0 +1,8 @@
+# rfc-vector: inert on disk. Leading "#" lines are stripped at load.
+# Without them Fossil crosslinks this blob as a live artifact into every clone.
+pragma server-version 22800 20260311 113146
+gimme 8e0933ed1ef9aa0051d185c8123f0b9ac79865e4b70098b877543fca0092c259
+gimme b1c1b05fea4f52bd90b15fdffd13f5c91dce6505f498eeb79b4952c2ea8d4d15
+igot 4361252d0f450879dcd2e0b6a42b95ffe8a41d8e948130253ae8eefa7f4b79ea
+igot f5116517775075ea483901021282ba97eebe5a2b993a47eb78198adc10efe128
+# timestamp 2026-07-02T18:31:13 errors 0

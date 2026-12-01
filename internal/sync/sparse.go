@@ -59,8 +59,11 @@ func conePragmas(c *cone.Cone, offer string) []xfer.Card {
 			if offer == "" {
 				panic("sync.conePragmas: a structural horizon needs a seed offer")
 			}
-			cards = append(cards, &xfer.PragmaCard{Name: horizonStructuralPragma},
-				&xfer.PragmaCard{Name: horizonSeedPragma, Values: []string{offer}})
+			cards = append(cards, &xfer.PragmaCard{Name: horizonStructuralPragma})
+			for _, entry := range h.Held() {
+				cards = append(cards, &xfer.PragmaCard{Name: horizonHeldPragma, Values: []string{entry}})
+			}
+			cards = append(cards, &xfer.PragmaCard{Name: horizonSeedPragma, Values: []string{offer}})
 		}
 	}
 	return cards
@@ -81,7 +84,7 @@ func seedOffer(q db.Querier) (string, error) {
 // either order. A malformed horizon pragma is ignored, as zit ignores one,
 // and the last well-formed one stands.
 func requestCone(cards []xfer.Card) (*cone.Cone, error) {
-	var include, exclude []string
+	var include, exclude, held []string
 	var horizon *cone.Horizon
 	structural := false
 	for _, card := range cards {
@@ -91,6 +94,12 @@ func requestCone(cards []xfer.Card) (*cone.Cone, error) {
 		}
 		if p.Name == horizonStructuralPragma {
 			structural = true
+			continue
+		}
+		if p.Name == horizonHeldPragma {
+			if len(p.Values) == 1 && hash.IsValidHash(p.Values[0]) && len(held) < cone.MaxHeldEntries {
+				held = append(held, p.Values[0])
+			}
 			continue
 		}
 		if p.Name == horizonPragma {
@@ -125,6 +134,9 @@ func requestCone(cards []xfer.Card) (*cone.Cone, error) {
 			h, herr := cone.NewHorizon(horizon.Hash(), horizon.Rule(), cone.DepthStructural)
 			if herr != nil {
 				panic("sync.requestCone: a valid horizon failed to rebuild: " + herr.Error())
+			}
+			if len(held) > 0 {
+				h = h.WithHeld(held)
 			}
 			horizon = &h
 		}

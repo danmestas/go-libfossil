@@ -1,7 +1,6 @@
 package horizon
 
 import (
-	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
@@ -66,32 +65,134 @@ func ResolveName(q db.Querier, name string, depth uint32) (Resolved, error) {
 // namedCheckin is the check-in name names before any step back.
 func namedCheckin(q db.Querier, name string) (libfossil.FslID, error) {
 	if name == NameTip {
-		return firstCheckin(q, `SELECT e.objid FROM event e JOIN blob b ON b.rid=e.objid
-			WHERE e.type='ci' ORDER BY e.mtime DESC, b.uuid ASC LIMIT 1`)
+		return bestCheckin(q, `SELECT e.objid, b.uuid, CAST(e.mtime AS REAL)
+			FROM event e JOIN blob b ON b.rid=e.objid
+			WHERE e.type='ci' ORDER BY e.mtime DESC, b.uuid ASC`)
 	}
 	if isFullHash(name) {
-		rid, err := firstCheckin(q, `SELECT e.objid FROM blob b JOIN event e ON e.objid=b.rid AND e.type='ci'
+		rid, err := bestCheckin(q, `SELECT e.objid, b.uuid, CAST(e.mtime AS REAL)
+			FROM blob b JOIN event e ON e.objid=b.rid AND e.type='ci'
 			WHERE b.uuid=?`, strings.ToLower(name))
 		if !errors.Is(err, ErrNameNotFound) {
 			return rid, err
 		}
 	}
-	return firstCheckin(q, `SELECT e.objid FROM tagxref x JOIN tag t ON t.tagid=x.tagid
+	return bestCheckin(q, `SELECT e.objid, b.uuid, CAST(e.mtime AS REAL)
+		FROM tagxref x JOIN tag t ON t.tagid=x.tagid
 		JOIN event e ON e.objid=x.rid AND e.type='ci' JOIN blob b ON b.rid=e.objid
-		WHERE t.tagname=? AND x.tagtype>0 ORDER BY e.mtime DESC, b.uuid ASC LIMIT 1`, "sym-"+name)
+		WHERE t.tagname=? AND x.tagtype>0 ORDER BY e.mtime DESC, b.uuid ASC`, "sym-"+name)
 }
 
-// firstCheckin is the rid query's first row names, ErrNameNotFound for none.
-func firstCheckin(q db.Querier, query string, args ...any) (libfossil.FslID, error) {
-	var rid libfossil.FslID
-	err := q.QueryRow(query, args...).Scan(&rid)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, ErrNameNotFound
-	}
+type nameCandidate struct {
+	rid  libfossil.FslID
+	uuid string
+}
+
+// bestCheckin picks the highest-mtime candidate of query (ordered by mtime DESC,
+// uuid ASC). When several check-ins tie on mtime, any candidate that another
+// tied candidate descends from through any parent (merge parents included) is
+// dropped before the lowest full hash decides (§6.2.7).
+func bestCheckin(q db.Querier, query string, args ...any) (libfossil.FslID, error) {
+	rows, err := q.Query(query, args...)
 	if err != nil {
 		return 0, fmt.Errorf("horizon: resolve name: %w", err)
 	}
-	return rid, nil
+	defer rows.Close()
+	var tied []nameCandidate
+	var topTime float64
+	for rows.Next() {
+		var rid libfossil.FslID
+		var uuid string
+		var mtime float64
+		if err := rows.Scan(&rid, &uuid, &mtime); err != nil {
+			return 0, fmt.Errorf("horizon: resolve name: %w", err)
+		}
+		if len(tied) == 0 {
+			topTime = mtime
+		} else if mtime != topTime {
+			break
+		}
+		tied = append(tied, nameCandidate{rid: rid, uuid: uuid})
+	}
+	if err := rows.Err(); err != nil {
+		return 0, fmt.Errorf("horizon: resolve name: %w", err)
+	}
+	if len(tied) == 0 {
+		return 0, ErrNameNotFound
+	}
+	if len(tied) == 1 {
+		return tied[0].rid, nil
+	}
+	return resolveTie(q, tied)
+}
+
+// resolveTie drops every candidate in tied that is an ancestor (via any plink
+// parent, primary or merge) of another candidate in tied, then returns the
+// surviving candidate with the lexicographically lowest full hash (§6.2.7).
+func resolveTie(q db.Querier, tied []nameCandidate) (libfossil.FslID, error) {
+	if len(tied) < 2 {
+		panic("horizon.resolveTie: need at least two candidates")
+	}
+	candSet := make(map[libfossil.FslID]bool, len(tied))
+	for _, c := range tied {
+		candSet[c.rid] = true
+	}
+	ancestors, err := tiedAncestors(q, tied, candSet)
+	if err != nil {
+		return 0, err
+	}
+	for _, c := range tied {
+		if !ancestors[c.rid] {
+			return c.rid, nil
+		}
+	}
+	// Cyclic plink data could mark every candidate; fall back to lowest hash.
+	return tied[0].rid, nil
+}
+
+func tiedAncestors(
+	q db.Querier, tied []nameCandidate, candSet map[libfossil.FslID]bool,
+) (map[libfossil.FslID]bool, error) {
+	dropped := map[libfossil.FslID]bool{}
+	for _, start := range tied {
+		seen := map[libfossil.FslID]bool{start.rid: true}
+		queue := []libfossil.FslID{start.rid}
+		for len(queue) > 0 && len(seen) <= heldSetNodes {
+			cur := queue[0]
+			queue = queue[1:]
+			parents, err := plinkParents(q, cur)
+			if err != nil {
+				return nil, err
+			}
+			for _, pid := range parents {
+				if candSet[pid] && pid != start.rid {
+					dropped[pid] = true
+				}
+				if !seen[pid] {
+					seen[pid] = true
+					queue = append(queue, pid)
+				}
+			}
+		}
+	}
+	return dropped, nil
+}
+
+func plinkParents(q db.Querier, cid libfossil.FslID) ([]libfossil.FslID, error) {
+	rows, err := q.Query("SELECT pid FROM plink WHERE cid=?", cid)
+	if err != nil {
+		return nil, fmt.Errorf("horizon: tie parents: %w", err)
+	}
+	defer rows.Close()
+	var out []libfossil.FslID
+	for rows.Next() {
+		var pid libfossil.FslID
+		if err := rows.Scan(&pid); err != nil {
+			return nil, fmt.Errorf("horizon: tie parents: %w", err)
+		}
+		out = append(out, pid)
+	}
+	return out, rows.Err()
 }
 
 // isFullHash reports a 40 or 64 digit hex string, of either case.

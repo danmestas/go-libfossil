@@ -1,6 +1,6 @@
 {
-  "requirements": 638,
-  "covered": 638,
+  "requirements": 641,
+  "covered": 641,
   "partial": 0,
   "suites": [
     {
@@ -4587,13 +4587,13 @@
       "suite": "horizon",
       "title": "Horizons",
       "draft": "draft-fossil-horizon-00",
-      "requirements": 76,
-      "covered": 76,
+      "requirements": 79,
+      "covered": 79,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 161,
+      "cases": 164,
       "rows": [
         {
           "id": "HZ-1.1-1",
@@ -5004,6 +5004,14 @@
           "notes": ""
         },
         {
+          "id": "HZ-6.1-3",
+          "section": "6.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "A structural clone states its held entries (check-ins it holds whose primary parent it does not, excluding C and unseeded delta baselines) via pragma horizon-held on every structural request, at most 1024, and sends no cursor when its held entries changed.",
+          "notes": ""
+        },
+        {
           "id": "HZ-6.2-1",
           "section": "6.2",
           "status": "COVERED",
@@ -5136,7 +5144,23 @@
           "section": "6.2.7",
           "status": "COVERED",
           "cases": 7,
-          "text": "An origin resolves a horizon-name over its dense repository: a well-formed full hash (40 or 64 hex digits) is looked up as a hash first and names that check-in if one has it, otherwise it is tried as a symbolic name; tip is the most recent check-in; any other name is the most recent check-in carrying sym-\u003cname\u003e as an active tag (singleton or propagated, not cancelled), covering branches and tags alike; most recent means the highest event mtime with a tie going to the lexicographically lowest full hash, never a local row number, and a hash prefix is never accepted; it then steps back depth times along primary parents, stopping at a check-in with none. Before any file card and before horizon-served it emits pragma horizon-resolved \u003chash\u003e \u003csteps\u003e, C's full hash and the steps taken, and serves the request as if it carried pragma horizon \u003chash\u003e \u003crule\u003e, minting any seed for that C.",
+          "text": "An origin resolves a horizon-name over its dense repository: a well-formed full hash (40 or 64 hex digits) is looked up as a hash first and names that check-in if one has it, otherwise it is tried as a symbolic name; tip is the most recent check-in; any other name is the most recent check-in carrying sym-\u003cname\u003e as an active tag (singleton or propagated, not cancelled), covering branches and tags alike; most recent means the highest event mtime, dropping any tied candidate another descends from through any parent (merge parents included) before the lexicographically lowest full hash decides, never a local row number, and a hash prefix is never accepted; it then steps back depth times along primary parents, stopping at a check-in with none. Before any file card and before horizon-served it emits pragma horizon-resolved \u003chash\u003e \u003csteps\u003e, C's full hash and the steps taken, and serves the request as if it carried pragma horizon \u003chash\u003e \u003crule\u003e, minting any seed for that C.",
+          "notes": ""
+        },
+        {
+          "id": "HZ-6.2-22",
+          "section": "6.2",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "An origin answering a structural request serves the served set (K union descendants of each stated held entry it holds as a check-in), seeds the served set's entries, ignores surplus beyond 1024, unknown hashes, and horizon-held on content requests, and keys its classification memo on the held entries.",
+          "notes": ""
+        },
+        {
+          "id": "HZ-6.2-23",
+          "section": "6.2.7",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "When candidates for a named horizon tie on event mtime, any candidate that another descends from through any parent (primary or merge) is dropped before the lexicographically lowest full hash decides.",
           "notes": ""
         },
         {

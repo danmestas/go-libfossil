@@ -527,6 +527,10 @@ func localConePragmas(q db.Querier) ([]xfer.Card, error) {
 	if err != nil {
 		return nil, err
 	}
+	c, err = syncConeWithHeld(q, c)
+	if err != nil {
+		return nil, err
+	}
 	offer := ""
 	if h, ok := horizonOf(c); ok && h.Depth() == cone.DepthStructural {
 		if offer, err = seedOffer(q); err != nil {

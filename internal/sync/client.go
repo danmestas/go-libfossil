@@ -393,7 +393,13 @@ func (s *session) recordCursor() error {
 	case s.cursor.found && s.cursor.local == s.startPosition:
 		rec.local = end
 	}
-	return storeCursor(s.repo.DB(), s.opts.Origin, s.coneDigest, rec)
+	digest := s.coneDigest
+	if c, cerr := content.StoreCone(s.repo.DB()); cerr == nil && c != nil {
+		if withHeld, herr := syncConeWithHeld(s.repo.DB(), c); herr == nil && withHeld != nil {
+			digest = withHeld.Digest()
+		}
+	}
+	return storeCursor(s.repo.DB(), s.opts.Origin, digest, rec)
 }
 
 // sendAllClusters produces igot cards for cluster artifacts that have already

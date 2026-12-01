@@ -3,8 +3,13 @@ package cone
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
+
+// MaxHeldEntries caps how many held entries one structural request may state
+// (draft-fossil-horizon-00 §6.1).
+const MaxHeldEntries = 1024
 
 // serialVersionHorizon is the version byte of the form for cones carrying a
 // horizon member (draft-fossil-horizon-00 §3.3). A distinct version, so a
@@ -86,11 +91,14 @@ func ParseHorizonDepth(name string) (HorizonDepth, error) {
 
 // Horizon is the temporal member of a cone (§3.1): a check-in C by full
 // artifact hash, the rule deriving the held set from it, and the depth of
-// the cut. It is a comparable value; build one with NewHorizon.
+// the cut. Optional request-scoped held entries (§6.1) are stored in canonical
+// newline-joined form so Horizon remains a comparable value type; Serialize
+// omits them while Digest keys on them.
 type Horizon struct {
 	hash  string // 40 or 64 lower-case hex digits
 	rule  HorizonRule
 	depth HorizonDepth
+	held  string // sorted, unique, lower-case hashes (excluding hash), '\n'-joined
 }
 
 // NewHorizon validates and builds a horizon. The hash is 40 (SHA-1) or 64
@@ -122,6 +130,58 @@ func (h Horizon) Rule() HorizonRule { return h.rule }
 
 // Depth is the depth of the cut.
 func (h Horizon) Depth() HorizonDepth { return h.depth }
+
+// Held returns the request-scoped held entries (§6.1), sorted and lower-case.
+func (h Horizon) Held() []string {
+	if h.held == "" {
+		return nil
+	}
+	return strings.Split(h.held, "\n")
+}
+
+// HeldKey returns the canonical cache-key form of the held entries ("" when
+// none).
+func (h Horizon) HeldKey() string { return h.held }
+
+// WithHeld returns a copy of h carrying the normalized held entries (§6.1):
+// valid 40- or 64-hex hashes, lower-cased, excluding C, sorted, deduplicated,
+// and capped at MaxHeldEntries.
+func (h Horizon) WithHeld(entries []string) Horizon {
+	if len(entries) == 0 {
+		h.held = ""
+		return h
+	}
+	valid := make([]string, 0, min(len(entries), MaxHeldEntries))
+	for _, raw := range entries {
+		if len(valid) >= MaxHeldEntries {
+			break
+		}
+		if !validHorizonHash(raw) {
+			continue
+		}
+		low := strings.ToLower(raw)
+		if low == h.hash {
+			continue
+		}
+		valid = append(valid, low)
+	}
+	slices.Sort(valid)
+	valid = slices.Compact(valid)
+	h.held = strings.Join(valid, "\n")
+	return h
+}
+
+func validHorizonHash(s string) bool {
+	if len(s) != 40 && len(s) != 64 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if !isHexDigit(s[i]) {
+			return false
+		}
+	}
+	return true
+}
 
 // String renders the horizon for diagnostics.
 func (h Horizon) String() string {

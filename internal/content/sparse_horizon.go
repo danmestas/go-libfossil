@@ -106,14 +106,18 @@ func joinedAfter(ctx context.Context, q db.Querier, g *horizon.Graph, h cone.Hor
 	if err != nil {
 		return false, fmt.Errorf("horizon: C: %w", err)
 	}
-	k, err := g.HeldSet(ctx, c, h.Rule())
+	extra, err := horizon.ResolveHeldEntries(q, h.Held())
+	if err != nil {
+		return false, err
+	}
+	k, err := g.ServedSet(ctx, c, h.Rule(), extra)
 	if errors.Is(err, horizon.ErrNotHeld) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
 	}
-	return g.JoinedAfter(ctx, c, h.Rule(), k, cursor)
+	return g.ServedJoinedAfter(ctx, c, h.Rule(), extra, k, cursor)
 }
 
 // HorizonBelow returns the elision predicate of c's content horizon

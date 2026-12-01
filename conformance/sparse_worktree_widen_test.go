@@ -20,9 +20,9 @@ import (
 
 func scWidenSparseCases() []scCase {
 	return []scCase{
-		{Case{ID: "sparsecone.3.5.widen-sparse", Req: "SC-3.5-2"}, scWidenSparse},
-		{Case{ID: "sparsecone.3.5.widen-no-peer", Req: "SC-3.5-2"}, scWidenNoPeer},
-		{Case{ID: "sparsecone.3.5.widen-peer-lacks", Req: "SC-3.5-2"}, scWidenPeerLacks},
+		{Case{ID: "sparsecone.3.6.widen-sparse", Req: "SC-3.6-2"}, scWidenSparse},
+		{Case{ID: "sparsecone.3.6.widen-no-peer", Req: "SC-3.6-2"}, scWidenNoPeer},
+		{Case{ID: "sparsecone.3.6.widen-peer-lacks", Req: "SC-3.6-2"}, scWidenPeerLacks},
 	}
 }
 

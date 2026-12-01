@@ -34,7 +34,8 @@ func syncConeWithHeld(q db.Querier, c *cone.Cone) (*cone.Cone, error) {
 	if len(entries) == 0 {
 		return c, nil
 	}
-	return cone.NewWithHorizon(c.Include(), c.Exclude(), h.WithHeld(entries))
+	nh := h.WithHeld(entries)
+	return c.WithHorizon(&nh)
 }
 
 // heldEntries returns this structural store's held entries (§6.1), excluding C

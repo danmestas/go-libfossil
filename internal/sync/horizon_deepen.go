@@ -57,7 +57,7 @@ func Deepen(ctx context.Context, r *repo.Repo, peer Transport, target string, op
 	if err != nil {
 		return nil, err
 	}
-	next, err := cone.NewWithHorizon(sc.Include(), sc.Exclude(), nh)
+	next, err := sc.WithHorizon(&nh)
 	if err != nil {
 		return nil, err
 	}

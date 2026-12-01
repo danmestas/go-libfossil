@@ -119,18 +119,44 @@ func (c *Cone) Horizon() (Horizon, bool) {
 }
 
 // WithHorizon returns the cone with its horizon replaced by h, keeping the path
-// members; nil drops the horizon. Dropping the horizon of a horizon-only cone
-// is an error, since nothing is left: make the store dense with
-// Repo.SetStoreCone(nil).
+// members and parents property; nil drops the horizon. Dropping the horizon of
+// a horizon-only cone is an error, since nothing is left: make the store dense
+// with Repo.SetStoreCone(nil).
 func (c *Cone) WithHorizon(h *Horizon) (*Cone, error) {
 	if h == nil {
-		inner, err := cone.New(c.inner.Include(), c.inner.Exclude())
+		inner, err := c.inner.WithHorizon(nil)
 		if err != nil {
 			return nil, fmt.Errorf("libfossil: cone: drop horizon: %w", err)
 		}
 		return &Cone{inner: inner}, nil
 	}
-	return NewHorizonCone(c.inner.Include(), c.inner.Exclude(), *h)
+	depth := cone.DepthContent
+	if h.Structural {
+		depth = cone.DepthStructural
+	}
+	ih, err := cone.NewHorizon(h.Checkin, cone.HorizonRule(h.Rule), depth)
+	if err != nil {
+		return nil, fmt.Errorf("libfossil: cone: %w", err)
+	}
+	inner, err := c.inner.WithHorizon(&ih)
+	if err != nil {
+		return nil, fmt.Errorf("libfossil: cone: %w", err)
+	}
+	return &Cone{inner: inner}, nil
+}
+
+// Parents reports whether the cone carries the §3.4 parents property.
+func (c *Cone) Parents() bool { return c.inner.Parents() }
+
+// WithParents returns the cone with its §3.4 parents property set to parents,
+// preserving path members and any horizon. A cone with no path members cannot
+// carry the parents property.
+func (c *Cone) WithParents(parents bool) (*Cone, error) {
+	inner, err := c.inner.WithParents(parents)
+	if err != nil {
+		return nil, fmt.Errorf("libfossil: cone: %w", err)
+	}
+	return &Cone{inner: inner}, nil
 }
 
 // wrapCone is nil for nil, the dense checkout's cone.

@@ -191,10 +191,13 @@ func (h Horizon) String() string {
 // NewWithHorizon is New for a cone that also carries a horizon. With no
 // inclusions the cone is horizon-only: path-dense, covering every path.
 func NewWithHorizon(include, exclude []string, h Horizon) (*Cone, error) {
-	if len(h.hash) != 40 && len(h.hash) != 64 {
-		return nil, fmt.Errorf("%w: horizon not built by NewHorizon", ErrInvalidHorizon)
-	}
-	return build(include, exclude, &h)
+	return NewWithOptions(include, exclude, Options{Horizon: &h})
+}
+
+// WithHorizon returns c with its horizon replaced by h (nil drops the horizon),
+// preserving path members and the §3.4 parents property.
+func (c *Cone) WithHorizon(h *Horizon) (*Cone, error) {
+	return NewWithOptions(c.Include(), c.Exclude(), Options{Horizon: h, Parents: c.parents})
 }
 
 // Horizon returns the cone's horizon member, if it has one.

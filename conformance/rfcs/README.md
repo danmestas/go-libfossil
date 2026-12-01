@@ -26,7 +26,7 @@ changed and no section number moved.
 | `draft-fossil-sync-protocol-00.txt` | `68a3f76cb7` | `62e9495f35` | `2195d9a18fe6bfaa…` |
 | `draft-fossil-delta-format-00.txt` | `62a7d1bb3f` | `d8025d6d75` | `6a28ee7e2e146f80…` |
 | `draft-fossil-submanifests-00.txt` | `a8cc82f108` | `2b3090b91e` | `8c4443976d344e83…` |
-| `draft-fossil-sparse-cone-00.txt` | `e6ee276c89` (branch `horizon-rfc`) | `c7ef80e7e1` | `2ecfc54f4b830938…` |
+| `draft-fossil-sparse-cone-00.txt` | `2199ee2ef3` | `5224de282c` | `c9d56d916d3a69ca…` |
 | `draft-fossil-horizon-00.txt` | `b09ee3ed91` | `fb12cea6a2` | `0fc5e4a000c277b4…` |
 
 The delta-format and sub-manifest files are byte-identical at `68a3f76cb7`
@@ -54,9 +54,13 @@ The earlier Appendix A byte vectors in `../testdata/submanifest/` remain
 unchanged: they are zit's `src/rfc_vectors/` copies from `3f86ff4261`, each
 with two leading `#` lines that the suite drops.
 
-The sparse-cone and horizon drafts follow zit's `horizon-rfc` branch, where
-the horizon draft lives; that branch merges trunk. The sparse-cone copy at
-`e6ee276c89` carries the corrections of zit #257 to #260 and #262 (the
+The sparse-cone copy at `2199ee2ef3` (2026-11-04), which zit 0.14.22 carries,
+adds one Appendix B normative change over `e6ee276c89`: §3.4 and §6.1 add the
+`parents` property (covering an undecided path whose directory is the root or a
+proper ancestor directory of an inclusion, serialized under distinct versions 4
+and 5, and sent on the wire as `pragma cone-parents`; a request carrying both
+`cone` and `cone-parents` is malformed and served densely). The earlier
+`e6ee276c89` copy carried the corrections of zit #257 to #260 and #262 (the
 cone-served acknowledgement, the empty-cone refusal, structural retention
 on compaction and local filtering, and the pull-inventory clarifications)
 and retains the branch's §3.1

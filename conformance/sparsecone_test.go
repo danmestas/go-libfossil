@@ -61,7 +61,7 @@ func sparseconeCases() []scCase {
 	for _, group := range [][]scCase{
 		scSpecCases(), scWorktreeCases(), scCommitCases(), scZitReplayCases(),
 		scStoreCases(), scCompactCases(), scSyncCases(), scConeServedCases(),
-		scCanonicalCases(), scProtocolBoundsCases(),
+		scCanonicalCases(), scProtocolBoundsCases(), scParentsCases(),
 		scWorktreeCompleteCases(), scRecoveryCases(), scWidenSparseCases(), scRCardCases(), scRevertStashCases(),
 	} {
 		all = append(all, group...)
@@ -254,10 +254,10 @@ func scSpecCases() []scCase {
 			return scErrIs("a path with both polarities", err, cone.ErrContradiction)
 		}},
 		{Case{ID: "sparsecone.3.3.ranges", Req: "SC-3.3-6"}, scRanges},
-		{Case{ID: "sparsecone.3.4.literal", Req: "SC-3.4-1"}, scLiteral},
-		{Case{ID: "sparsecone.3.4.metachar", Req: "SC-3.4-3"}, scLiteral},
-		{Case{ID: "sparsecone.3.4.file", Req: "SC-3.4-2"}, scFileMember},
-		{Case{ID: "sparsecone.3.5.amend", Req: "SC-3.5-1"}, scAmend},
+		{Case{ID: "sparsecone.3.5.literal", Req: "SC-3.5-1"}, scLiteral},
+		{Case{ID: "sparsecone.3.5.metachar", Req: "SC-3.5-3"}, scLiteral},
+		{Case{ID: "sparsecone.3.5.file", Req: "SC-3.5-2"}, scFileMember},
+		{Case{ID: "sparsecone.3.6.amend", Req: "SC-3.6-1"}, scAmend},
 		{Case{ID: "sparsecone.8.bounds", Req: "SC-8-1"}, scBounds},
 	}
 }
@@ -486,8 +486,8 @@ func scWorktreeCases() []scCase {
 	return []scCase{
 		{Case{ID: "sparsecone.3.1.local", Req: "SC-3.1-1"}, scLocal},
 		{Case{ID: "sparsecone.3.1.reshape", Req: "SC-3.1-2"}, scReshape},
-		{Case{ID: "sparsecone.3.5.widen", Req: "SC-3.5-2"}, scWiden},
-		{Case{ID: "sparsecone.3.5.narrow", Req: "SC-3.5-3"}, scNarrow},
+		{Case{ID: "sparsecone.3.6.widen", Req: "SC-3.6-2"}, scWiden},
+		{Case{ID: "sparsecone.3.6.narrow", Req: "SC-3.6-3"}, scNarrow},
 		{Case{ID: "sparsecone.4.trees", Req: "SC-4-1"}, scTrees},
 		{Case{ID: "sparsecone.4.1.materialize", Req: "SC-4.1-1"}, func(t *testing.T) error {
 			f := newSCRepo(t, false)

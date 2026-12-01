@@ -90,5 +90,8 @@ func syncSuiteCases() []Case {
 	for _, c := range syncVectorCases() {
 		all = append(all, markSync(c.Case))
 	}
+	for _, c := range syncErasureCases() {
+		all = append(all, markSync(c.Case))
+	}
 	return all
 }

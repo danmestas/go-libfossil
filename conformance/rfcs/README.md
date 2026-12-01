@@ -23,7 +23,7 @@ changed and no section number moved.
 |---|---|---|---|
 | `draft-fossil-artifact-format-00.txt` | `cd45d533a5` | `a87bdded85` | `343fbcd7230c797c…` |
 | `draft-fossil-repo-state-00.txt` | `68a3f76cb7` | `140fdf2d3b` | `137f0a573498bf27…` |
-| `draft-fossil-sync-protocol-00.txt` | `68a3f76cb7` | `62e9495f35` | `2195d9a18fe6bfaa…` |
+| `draft-fossil-sync-protocol-00.txt` | `54831f82d6` | `d057dc9829` | `8a59ff5c1c724a39…` |
 | `draft-fossil-delta-format-00.txt` | `62a7d1bb3f` | `d8025d6d75` | `6a28ee7e2e146f80…` |
 | `draft-fossil-submanifests-00.txt` | `a8cc82f108` | `2b3090b91e` | `8c4443976d344e83…` |
 | `draft-fossil-sparse-cone-00.txt` | `2199ee2ef3` | `5224de282c` | `c9d56d916d3a69ca…` |
@@ -32,6 +32,14 @@ changed and no section number moved.
 The delta-format and sub-manifest files are byte-identical at `68a3f76cb7`
 and `62a7d1bb3f`. The delta-format draft is unchanged since `3f86ff4261`
 (2026-10-17).
+
+The sync-protocol copy at `54831f82d6` (2026-11-08), which zit 0.14.22 carries,
+adds three Appendix D items over `68a3f76cb7`: §6.6 defines Setup (`s`), §9
+lists the sparse-cone and horizon extension pragmas, and §9.3.1 specifies
+signed erasures (the `/shun` row format, the `e1:` Ed25519 statement grammar
+and message, the pinned `erasure-key` setting, `reqconfig /shun` on pull/sync,
+Write-authorized verified `/shun` pushes, and per-UUID folding with `erasure
+applied`).
 
 The artifact-format copy at `cd45d533a5` (2026-10-22) adds one Appendix D
 bullet: §4.7.7 and Appendix B allow an empty H card (`H `) as Fossil writes
@@ -188,6 +196,3 @@ voided when an appended tree makes an older withheld node kept (§3.2,
 rule restated over P cards alone, the seed carrying T cards for every
 entry of K, the cursor's announcements made only in reply to a request
 that pulls, the cursor itself and the classification-memoization SHOULDs.
-The same branch adds the pragma names these two drafts define (`cone`, `cone-not`,
-and the `horizon` family) to the sync draft's §9 list of extension pragmas;
-the sync draft here follows trunk, so that addition is pending.

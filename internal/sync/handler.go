@@ -313,6 +313,7 @@ type handler struct {
 	nameRefusal     string                    // why the request's horizon-name is refused; "" when it is not
 	asked           cone.Horizon              // the request's horizon as asked, before serving cuts its depth
 	notHeld         bool                      // the pull half is refused: its held set is not in this store's (horizon §6.4)
+	pushedErasures  int                       // verified signed erasures accepted in this request (§9.3.1)
 	judged          classifier                // what judgeHeld classified through, reused by the inventory
 
 	// Auth state
@@ -495,6 +496,13 @@ func (h *handler) process(ctx context.Context, req *xfer.Message) (*xfer.Message
 	// which no artifact hash matches.
 	if err := h.loadCodes(); err != nil {
 		return nil, err
+	}
+	// Sync §9.3.1: apply any signed erasure whose not-before has passed before
+	// opening a read or write transaction so the request sees the folded shun.
+	if h.projectCode != "" {
+		if _, err := shun.ApplyDue(h.repo.DB(), h.projectCode, h.clock.Now().Unix()); err != nil {
+			return nil, fmt.Errorf("handler: apply due erasures: %w", err)
+		}
 	}
 
 	// Load synced tables.
@@ -1288,8 +1296,7 @@ func (h *handler) handleDataCard(ctx context.Context, card xfer.Card) error {
 	case *xfer.ReqConfigCard:
 		return h.handleReqConfig(c)
 	case *xfer.ConfigCard:
-		h.handleConfigPush(c)
-		return nil
+		return h.handleConfigPush(c)
 	case *xfer.UVIGotCard:
 		return h.handleUVIGot(c)
 	case *xfer.UVGimmeCard:
@@ -2050,16 +2057,23 @@ func (h *handler) sendAllClusters() error {
 // through configure_receive, which this server does not implement, so it
 // refuses that too, naming why, rather than drop the configuration while the
 // push appears to succeed.
-func (h *handler) handleConfigPush(c *xfer.ConfigCard) {
+func (h *handler) handleConfigPush(c *xfer.ConfigCard) error {
+	if c.Name == configShunGroup {
+		handled, err := h.handleShunConfigPush(c)
+		if err != nil || handled {
+			return err
+		}
+	}
 	if !auth.IsAdmin(h.caps) {
 		h.breakLoop("not authorized to push configuration")
-		return
+		return nil
 	}
 	if isSubmanifestConfigPush(c) && !auth.IsSetup(h.caps) {
 		h.breakLoop("not authorized to push configuration")
-		return
+		return nil
 	}
 	h.breakLoop("configuration push is not supported by this server")
+	return nil
 }
 
 func (h *handler) emitCloneBatch() error {

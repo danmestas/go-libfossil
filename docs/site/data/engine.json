@@ -59,6 +59,7 @@
     {
       "request": [
         "pull 52fdfc072182654f163f5f0f9a621d729566c74d 0ab0c192687b3e1f5d84c6a7e2b9f0d3c5a71e48",
+        "reqconfig /shun",
         "igot bd98d3f928c48505f493521f658a02044eb59caaa6952f40a10df3df72ebfa10",
         "igot 9a9719984127d081c38b60aeb3034789b67b517a11cf0e102f3f1161f2ccd2a8",
         "igot d62b0f181e5262cf454532b2f7f076f3c6c93aee524843f5f4b7d351ecc0c88b"

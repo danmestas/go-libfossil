@@ -87,5 +87,8 @@ func syncSuiteCases() []Case {
 	for _, c := range syncInteropCases() {
 		all = append(all, markSync(c.Case))
 	}
+	for _, c := range syncVectorCases() {
+		all = append(all, markSync(c.Case))
+	}
 	return all
 }

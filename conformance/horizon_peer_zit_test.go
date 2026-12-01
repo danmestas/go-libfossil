@@ -2,6 +2,7 @@ package conformance
 
 import (
 	"context"
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -96,10 +97,19 @@ func TestZitHorizonPeerServes(t *testing.T) {
 	}
 	switch {
 	case refusal == "":
-		t.Skipf("zit (%s) serves a horizon pull at an earlier C than its own (§6.4 refusal not implemented)", zitVersion(bin))
+		msg := fmt.Sprintf("zit (%s) serves a horizon pull at an earlier C than its own "+
+			"(§6.4 refusal not implemented)", zitVersion(bin))
+		if os.Getenv("REQUIRE_ZIT_BIN") == "1" {
+			t.Fatal("REQUIRE_ZIT_BIN=1 but " + msg)
+		}
+		t.Skip(msg)
 	case !strings.HasPrefix(refusal, hzPeerRefusalPrefix):
-		t.Skipf("zit (%s) refuses with %q, which lacks the %s prefix a client matches", zitVersion(bin), refusal,
-			hzPeerRefusalPrefix)
+		msg := fmt.Sprintf("zit (%s) refuses with %q, which lacks the %s prefix a client matches",
+			zitVersion(bin), refusal, hzPeerRefusalPrefix)
+		if os.Getenv("REQUIRE_ZIT_BIN") == "1" {
+			t.Fatal("REQUIRE_ZIT_BIN=1 but " + msg)
+		}
+		t.Skip(msg)
 	}
 	if err == nil {
 		t.Fatalf("go-libfossil's pull took zit's refusal %q as non-fatal", refusal)

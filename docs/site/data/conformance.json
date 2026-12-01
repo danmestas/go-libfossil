@@ -13,13 +13,13 @@
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 529,
+      "cases": 532,
       "rows": [
         {
           "id": "AF-3.1-1",
           "section": "3.1",
           "status": "COVERED",
-          "cases": 1,
+          "cases": 3,
           "text": "An artifact's name is the hash of its exact stored bytes, with nothing added, removed or transformed; a signed artifact's name covers its wrapper.",
           "notes": ""
         },
@@ -819,7 +819,7 @@
           "id": "AF-6.3-2",
           "section": "6.3.2",
           "status": "COVERED",
-          "cases": 4,
+          "cases": 5,
           "text": "The R value is the MD5 of, for each file in comparator order, its name, a space, its decimal size, LF and its content, written as 32 lowercase digits.",
           "notes": ""
         },
@@ -2071,7 +2071,7 @@
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 350,
+      "cases": 354,
       "rows": [
         {
           "id": "SP-3.2-1",
@@ -2717,7 +2717,7 @@
           "id": "SP-7.1-1",
           "section": "7.1",
           "status": "COVERED",
-          "cases": 3,
+          "cases": 5,
           "text": "Receiver: file HASH SIZE and file HASH DELTASRC SIZE carry exactly SIZE payload bytes with no trailing separator.",
           "notes": ""
         },
@@ -2925,7 +2925,7 @@
           "id": "SP-7.6-1",
           "section": "7.6",
           "status": "COVERED",
-          "cases": 5,
+          "cases": 6,
           "text": "Sender: to a peer whose recorded VERSION is below 20000, a SHA3 file or cfile, or a uvfile with a 64-hex HASH, is replaced by error Fossil version 2.0 or later required., and the rest of the message is still built.",
           "notes": ""
         },
@@ -3181,7 +3181,7 @@
           "id": "SP-9.1-1",
           "section": "9.1",
           "status": "COVERED",
-          "cases": 2,
+          "cases": 3,
           "text": "Server: a full client-version replaces the peer VERSION, DATE and TIME and is answered with a full server-version; a short one updates VERSION only and gets no reply.",
           "notes": ""
         },

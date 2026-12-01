@@ -1,0 +1,11 @@
+# rfc-vector: inert on disk. Leading "#" lines are stripped at load.
+# Without them Fossil crosslinks this blob as a live artifact into every clone.
+C Add\sthree\stest\sfiles
+D 2026-07-02T11:18:42.940
+F alpha.txt a8009a7a528d87778c356da3a55d964719e818666a04e4f960c9e2439e35f138
+F beta.txt 1f6ecac38305308107bc78753cec3b4c390c80e6c1660ac9b5de3273ff479d01
+F gamma.txt 67cef386c3cfbb45365917c591deeca9b5c668da781bc743a5f9157ab8f1ac56
+P 9cacef5c0b7713741534ed096e934d0c95d71db734ba569dbcfe70edf798df2f
+R 95feb799536dc053e7968efb7cdd3ec3
+U drh
+Z bbc0f8f7d682cf02ebcea0ece47347f6

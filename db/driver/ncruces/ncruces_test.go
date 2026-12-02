@@ -125,3 +125,26 @@ func TestConcurrentWritersDoNotRace(t *testing.T) {
 		t.Fatalf("expected ok=%d, got %d", 2*iterations, ok)
 	}
 }
+
+func TestFTS5Available(t *testing.T) {
+	t.Parallel()
+	dsn := buildDSN(filepath.Join(t.TempDir(), "fts5.db"), db.DefaultPragmas())
+	d, err := sql.Open("sqlite3", dsn)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer d.Close()
+	if _, err := d.Exec("CREATE VIRTUAL TABLE docs USING fts5(body)"); err != nil {
+		t.Fatalf("create fts5 table: %v", err)
+	}
+	if _, err := d.Exec("INSERT INTO docs(body) VALUES ('hello fossil')"); err != nil {
+		t.Fatalf("insert fts5: %v", err)
+	}
+	var got string
+	if err := d.QueryRow("SELECT body FROM docs WHERE docs MATCH 'fossil'").Scan(&got); err != nil {
+		t.Fatalf("query fts5: %v", err)
+	}
+	if got != "hello fossil" {
+		t.Fatalf("got %q, want %q", got, "hello fossil")
+	}
+}

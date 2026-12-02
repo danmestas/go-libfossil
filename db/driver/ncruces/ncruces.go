@@ -7,10 +7,13 @@ import (
 	"strings"
 
 	"github.com/danmestas/go-libfossil/db"
+	"github.com/ncruces/go-sqlite3"
 	_ "github.com/ncruces/go-sqlite3/driver"
+	"github.com/ncruces/go-sqlite3/ext/fts5"
 )
 
 func init() {
+	sqlite3.AutoExtension(fts5.Register)
 	db.Register(db.DriverConfig{
 		Name:     "sqlite3",
 		BuildDSN: buildDSN,

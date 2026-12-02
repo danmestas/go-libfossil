@@ -27,7 +27,7 @@ func newTestRepo(t *testing.T) *repo.Repo {
 
 func TestFTS5Available(t *testing.T) {
 	r := newTestRepo(t)
-	rows, err := r.DB().Query("PRAGMA compile_options")
+	rows, err := r.DB().Query("PRAGMA module_list")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,11 +35,11 @@ func TestFTS5Available(t *testing.T) {
 
 	found := false
 	for rows.Next() {
-		var opt string
-		if err := rows.Scan(&opt); err != nil {
+		var name string
+		if err := rows.Scan(&name); err != nil {
 			t.Fatal(err)
 		}
-		if opt == "ENABLE_FTS5" {
+		if name == "fts5" {
 			found = true
 			break
 		}

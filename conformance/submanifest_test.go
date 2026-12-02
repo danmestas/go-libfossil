@@ -1199,6 +1199,9 @@ func smReqConfigAtClone(f *smFixture) error {
 		for i, lines := range requests[from:] {
 			for _, line := range lines {
 				if strings.HasPrefix(line, "reqconfig ") {
+					if line == "reqconfig /shun" {
+						continue // sync §9.3.1 requests /shun on clone and every pull/sync
+					}
 					if line != "reqconfig /config" {
 						return -1, i
 					}
@@ -1218,7 +1221,7 @@ func smReqConfigAtClone(f *smFixture) error {
 		return err
 	}
 	if n, _ := count(cloneRounds); n != 0 {
-		return fmt.Errorf("a pull sent %d reqconfig cards", n)
+		return fmt.Errorf("a pull sent %d scalar reqconfig cards", n)
 	}
 	return nil
 }
@@ -1338,7 +1341,70 @@ func smTransferCases() []smCase {
 		{Case{ID: "submanifest.6.3.clone-without-group", Req: "SM-6.3-4"}, func(t *testing.T) error {
 			return smCloneWithoutGroup(t)
 		}},
+		smRepoCase("submanifest.6.3.push-requires-setup", "SM-6.3-8", smPushConfigRequiresSetup),
 	}
+}
+
+// smPushConfigRequiresSetup verifies draft-fossil-submanifests-00 §6.3:
+// pushing any of the three sub-manifest settings requires Setup (s), not Admin
+// (a) alone. An Admin without Setup receives "not authorized to push
+// configuration" and the stored setting stays unchanged, whereas a Setup user
+// passes the authorization gate (hitting the server's unsupported-push reply).
+func smPushConfigRequiresSetup(f *smFixture) error {
+	if _, err := f.r.DB().Exec(
+		"REPLACE INTO config(name,value,mtime) VALUES('submanifest-k','3',10)"); err != nil {
+		return err
+	}
+	var pc string
+	err := f.r.DB().QueryRow("SELECT value FROM config WHERE name='project-code'").Scan(&pc)
+	if err != nil {
+		return err
+	}
+	for _, u := range []struct{ login, pw, caps string }{
+		{"adm", "admpw", "a"},
+		{"sup", "suppw", "s"},
+	} {
+		pw := sharedSecret(pc, u.login, u.pw)
+		if _, err := f.r.DB().Exec(
+			"INSERT INTO user(login,pw,cap,info) VALUES(?,?,?,'')", u.login, pw, u.caps); err != nil {
+			return err
+		}
+	}
+	settings := []string{"enable-submanifests", "submanifest-k", "submanifest-auto-retune"}
+	for _, setting := range settings {
+		payload := fmt.Sprintf("20 '%s' value 'on'", setting)
+		if setting == "submanifest-k" {
+			payload = "20 'submanifest-k' value '5'"
+		}
+		tail := fmt.Sprintf("config /config %d\n%s\n", len(payload), payload)
+		for _, tc := range []struct{ user, pw, wantErr string }{
+			{"adm", "admpw", "not authorized to push configuration"},
+			{"sup", "suppw", "configuration push is not supported by this server"},
+		} {
+			raw := []byte(loginLine(pc, tc.user, tc.pw, "", tail) + "\n" + tail)
+			req, err := xfer.DecodeUncompressed(raw)
+			if err != nil {
+				return fmt.Errorf("decode %s (%s): %w", setting, tc.user, err)
+			}
+			resp, err := sync.HandleSync(context.Background(), f.r, req)
+			if err != nil {
+				return fmt.Errorf("HandleSync %s (%s): %w", setting, tc.user, err)
+			}
+			errs := smCardsOf[*xfer.ErrorCard](resp)
+			if len(errs) != 1 || errs[0].Message != tc.wantErr {
+				return expectf("%s as %s: errors=%v, want [%q]", setting, tc.user, errs, tc.wantErr)
+			}
+		}
+	}
+	var got string
+	err = f.r.DB().QueryRow("SELECT value FROM config WHERE name='submanifest-k'").Scan(&got)
+	if err != nil {
+		return err
+	}
+	if got != "3" {
+		return expectf("submanifest-k changed to %q, want 3", got)
+	}
+	return nil
 }
 
 // smOldTransport serves r to a client that reads no tree, as fossil 2.28:

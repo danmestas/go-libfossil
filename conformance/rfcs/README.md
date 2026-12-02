@@ -21,17 +21,34 @@ changed and no section number moved.
 
 | File | zit check-in | zit artifact | SHA-256 |
 |---|---|---|---|
-| `draft-fossil-artifact-format-00.txt` | `68a3f76cb7` | `aa13f2e42c` | `0887d83d3c57c8b1…` |
+| `draft-fossil-artifact-format-00.txt` | `cd45d533a5` | `a87bdded85` | `343fbcd7230c797c…` |
 | `draft-fossil-repo-state-00.txt` | `68a3f76cb7` | `140fdf2d3b` | `137f0a573498bf27…` |
-| `draft-fossil-sync-protocol-00.txt` | `68a3f76cb7` | `62e9495f35` | `2195d9a18fe6bfaa…` |
+| `draft-fossil-sync-protocol-00.txt` | `54831f82d6` | `d057dc9829` | `8a59ff5c1c724a39…` |
 | `draft-fossil-delta-format-00.txt` | `62a7d1bb3f` | `d8025d6d75` | `6a28ee7e2e146f80…` |
-| `draft-fossil-submanifests-00.txt` | `e03d91943e57afa20c3fdeab159a23a8a5eab66c` (branch `horizon-rfc`) | `b9b19fa418` | `99ea094690fe1386…` |
-| `draft-fossil-sparse-cone-00.txt` | `e6ee276c89` (branch `horizon-rfc`) | `c7ef80e7e1` | `2ecfc54f4b830938…` |
-| `draft-fossil-horizon-00.txt` | `39546186f4` | `127a0610c0` | `b1ce1b3f3efb807d…` |
+| `draft-fossil-submanifests-00.txt` | `a8cc82f108` | `2b3090b91e` | `8c4443976d344e83…` |
+| `draft-fossil-sparse-cone-00.txt` | `2199ee2ef3` | `5224de282c` | `c9d56d916d3a69ca…` |
+| `draft-fossil-horizon-00.txt` | `b09ee3ed91` | `fb12cea6a2` | `0fc5e4a000c277b4…` |
 
 The delta-format and sub-manifest files are byte-identical at `68a3f76cb7`
 and `62a7d1bb3f`. The delta-format draft is unchanged since `3f86ff4261`
 (2026-10-17).
+
+The sync-protocol copy at `54831f82d6` (2026-11-08), which zit 0.14.22 carries,
+adds three Appendix D items over `68a3f76cb7`: §6.6 defines Setup (`s`), §9
+lists the sparse-cone and horizon extension pragmas, and §9.3.1 specifies
+signed erasures (the `/shun` row format, the `e1:` Ed25519 statement grammar
+and message, the pinned `erasure-key` setting, `reqconfig /shun` on pull/sync,
+Write-authorized verified `/shun` pushes, and per-UUID folding with `erasure
+applied`).
+
+The artifact-format copy at `cd45d533a5` (2026-10-22) adds one Appendix D
+bullet: §4.7.7 and Appendix B allow an empty H card (`H `) as Fossil writes
+when a forum thread's opening post is deleted (`threadtitle = value`).
+
+The sub-manifest copy at `a8cc82f108` (2026-11-02) adds one Appendix B bullet:
+§6.3 requires Setup (`s`), not Admin (`a`) alone, to push any of the three
+sub-manifest settings; refusing for want of Setup refuses only that card and
+draws `error not authorized to push configuration`.
 
 The sub-manifest draft (`draft-fossil-submanifests-00`) includes the sparse
 canonical-rewrite correction merged into `horizon-rfc` at the exact check-in
@@ -45,9 +62,13 @@ The earlier Appendix A byte vectors in `../testdata/submanifest/` remain
 unchanged: they are zit's `src/rfc_vectors/` copies from `3f86ff4261`, each
 with two leading `#` lines that the suite drops.
 
-The sparse-cone and horizon drafts follow zit's `horizon-rfc` branch, where
-the horizon draft lives; that branch merges trunk. The sparse-cone copy at
-`e6ee276c89` carries the corrections of zit #257 to #260 and #262 (the
+The sparse-cone copy at `2199ee2ef3` (2026-11-04), which zit 0.14.22 carries,
+adds one Appendix B normative change over `e6ee276c89`: §3.4 and §6.1 add the
+`parents` property (covering an undecided path whose directory is the root or a
+proper ancestor directory of an inclusion, serialized under distinct versions 4
+and 5, and sent on the wire as `pragma cone-parents`; a request carrying both
+`cone` and `cone-parents` is malformed and served densely). The earlier
+`e6ee276c89` copy carried the corrections of zit #257 to #260 and #262 (the
 cone-served acknowledgement, the empty-cone refusal, structural retention
 on compaction and local filtering, and the pull-inventory clarifications)
 and retains the branch's §3.1
@@ -56,9 +77,16 @@ now requires the complete canonical structural affected range and verified
 partition basis, with fetch or explicit refusal when necessary nodes are
 absent. Section 5.1 permits outside payloads to be absent but does not
 require discarding already-held or demand-fetched payloads; §5.3 follows
-the corrected canonical-writing contract. The horizon copy is pinned at
+the corrected canonical-writing contract. The horizon copy is pinned at `b09ee3ed91` (2026-11-04), which zit 0.14.22
+carries; against the `39546186f4` copy it replaces, it adds two Appendix C
+normative changes: structural clones state their held entries via `pragma
+horizon-held` and origins serve the served set (`K` union descendants of each
+stated entry) and seed its entries (§5.2.1, §5.4, §6.1, §6.2); and §6.2.7
+drops any tied candidate another descends from through any parent (merge
+parents included) before breaking mtime ties by lowest full hash. The previous
+horizon copy was pinned at
 `39546186f4` (2026-10-24), which zit 0.7.3 (`version-0.7.3`, check-in
-`f18e3cc041`) carries; the interop tests are pinned to zit 0.7.3. At that
+`f18e3cc041`) carries; the interop tests run against zit 0.14.22. At that
 check-in the sparse-cone,
 sub-manifest, repo-state and delta-format drafts are byte-identical to the
 copies here; the artifact-format and sync-protocol drafts differ and stay
@@ -168,6 +196,3 @@ voided when an appended tree makes an older withheld node kept (§3.2,
 rule restated over P cards alone, the seed carrying T cards for every
 entry of K, the cursor's announcements made only in reply to a request
 that pulls, the cursor itself and the classification-memoization SHOULDs.
-The same branch adds the pragma names these two drafts define (`cone`, `cone-not`,
-and the `horizon` family) to the sync draft's §9 list of extension pragmas;
-the sync draft here follows trunk, so that addition is pending.

@@ -1,0 +1,14 @@
+# rfc-vector: inert on disk. Leading "#" lines are stripped at load.
+# Without them Fossil crosslinks this blob as a live artifact into every clone.
+pragma server-version 22800 20260311 113146
+file 4361252d0f450879dcd2e0b6a42b95ffe8a41d8e948130253ae8eefa7f4b79ea 270
+C server:\sadd\sbeta.txt
+D 2026-07-02T18:30:46.907
+F beta.txt f5116517775075ea483901021282ba97eebe5a2b993a47eb78198adc10efe128
+P c5b2e0ecb779a7616b32553d973bc9c4ae5a07569a2cee18001386da6bd9ae57
+R 5aa7ac70dd267efe64fe354554a33895
+U drh
+Z 7330b90458172595afd5c246c62c096d
+file f5116517775075ea483901021282ba97eebe5a2b993a47eb78198adc10efe128 31
+beta content added server-side
+# timestamp 2026-07-02T18:31:13 errors 0

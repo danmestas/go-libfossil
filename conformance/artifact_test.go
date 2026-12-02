@@ -315,6 +315,9 @@ func artifactSuiteCases() []Case {
 	for _, c := range apiCases() {
 		all = append(all, c.Case)
 	}
+	for _, c := range artifactVectorCases() {
+		all = append(all, c.Case)
+	}
 	return all
 }
 

@@ -97,11 +97,12 @@ type cloneSession struct {
 	peerCursor            int64       // the last cursor a reply handed out (horizon §6.2.6)
 	// smConfig stages the sub-manifest settings one reply's config cards
 	// carry, applied together once the reply ends (§6.3).
-	smConfig  stagedSubmanifestConfig
-	cleanup   bool   // the next request is an operation-less cleanup
-	refused   bool   // a no-progress refusal permits only the required cleanup
-	serverErr string // a refusal, error after round 0, or unreadable card fails the clone
-	cookie    string // server-issued snapshot bound; echoed every round so the
+	smConfig   stagedSubmanifestConfig
+	erasureCfg stagedCloneErasures
+	cleanup    bool   // the next request is an operation-less cleanup
+	refused    bool   // a no-progress refusal permits only the required cleanup
+	serverErr  string // a refusal, error after round 0, or unreadable card fails the clone
+	cookie     string // server-issued snapshot bound; echoed every round so the
 	// server can scope its blob query to the rid range that existed when the
 	// clone session opened. See cloneCapPrefix in handler.go.
 	obs Observer
@@ -317,6 +318,9 @@ func (cs *cloneSession) recordCursor() error {
 	end, err := storePosition(cs.repo.DB())
 	if err != nil {
 		return err
+	}
+	if withHeld, herr := syncConeWithHeld(cs.repo.DB(), c); herr == nil && withHeld != nil {
+		c = withHeld
 	}
 	return storeCursor(cs.repo.DB(), cs.opts.Origin, c.Digest(), cursorRecord{peer: cs.peerCursor, local: end})
 }
@@ -628,7 +632,10 @@ func (cs *cloneSession) buildRequest(cycle int) (*xfer.Message, error) {
 	// name and answers it with nothing, so against fossil the request costs
 	// one card and changes nothing.
 	if cs.cleanup {
-		cards = append(cards, &xfer.ReqConfigCard{Name: configScalarMarker})
+		cards = append(cards,
+			&xfer.ReqConfigCard{Name: configScalarMarker},
+			&xfer.ReqConfigCard{Name: configShunGroup},
+		)
 	}
 
 	// Login card: skip round 0. On round 1+, only if User is set AND projectCode received.
@@ -691,12 +698,16 @@ func (cs *cloneSession) processResponse(ctx context.Context, cycle int, msg *xfe
 		defer cs.bindRepo(bound)()
 		filesRecvd = 0
 		cs.smConfig = stagedSubmanifestConfig{}
+		cs.erasureCfg = stagedCloneErasures{}
 		cs.structural.beginReply()
 		cardErr := cs.processCards(ctx, cycle, msg, &filesRecvd)
 		if failsRound(cardErr) {
 			return nil, cardErr // §10.1: the round, prefix included, rolls back
 		}
 		cs.applySubmanifestConfig()
+		if err := cs.erasureCfg.apply(cs.repo.DB(), cs.projectCode, envNowUnix(cs.env)); err != nil {
+			return nil, err
+		}
 		cs.named.endReply(msg)
 		if err := cs.decideStructural(msg); err != nil {
 			return nil, err
@@ -831,6 +842,9 @@ func (cs *cloneSession) processCard(ctx context.Context, cycle int, card xfer.Ca
 	case *xfer.ConfigCard:
 		if c.Name == configScalarMarker {
 			cs.smConfig.stage(c.Content)
+			cs.erasureCfg.stageConfig(c.Content)
+		} else if c.Name == configShunGroup {
+			cs.erasureCfg.stageShun(c.Content)
 		}
 	}
 	return false, nil

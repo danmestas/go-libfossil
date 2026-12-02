@@ -232,6 +232,25 @@ type stagedSubmanifestConfig struct {
 	rows map[string]configRow
 }
 
+// isSubmanifestConfigPush reports whether a pushed config card carries any of
+// the three sub-manifest settings, which require Setup (s) rather than Admin
+// alone (draft-fossil-submanifests-00 §6.3).
+func isSubmanifestConfigPush(c *xfer.ConfigCard) bool {
+	if c == nil {
+		return false
+	}
+	if c.Name != configScalarMarker && c.Name != "/project" {
+		return false
+	}
+	for _, row := range parseConfigRows(c.Content) {
+		switch row.name {
+		case settingEnableSubmanifests, settingSubmanifestK, settingAutoRetune:
+			return true
+		}
+	}
+	return false
+}
+
 // stage keeps the rows of a /config payload that name one of the three
 // settings; the last row for a name wins.
 func (s *stagedSubmanifestConfig) stage(payload []byte) {

@@ -508,13 +508,28 @@ func coneContains(have, want *cone.Cone) bool {
 	// Widening beneath an excluded interval cannot be certified by the root
 	// member alone. Probe every policy boundary, including re-inclusions.
 	for _, m := range want.Include() {
-		if !have.Covers(m) {
+		if !have.CoversSubtree(m) {
 			return false
 		}
 	}
 	for _, m := range have.Exclude() {
-		if want.Covers(m) {
+		if want.Covers(m) || want.Covers(m+"/\x00") {
 			return false
+		}
+	}
+	if want.Parents() {
+		if want.Covers("\x00") && !have.Covers("\x00") {
+			return false
+		}
+		for _, m := range want.Include() {
+			for i := 0; i < len(m); i++ {
+				if m[i] == '/' {
+					probe := m[:i] + "/\x00"
+					if want.Covers(probe) && !have.Covers(probe) {
+						return false
+					}
+				}
+			}
 		}
 	}
 	return true
@@ -524,6 +539,10 @@ func coneContains(have, want *cone.Cone) bool {
 // ordinary synchronization path rather than needing a second transfer protocol.
 func localConePragmas(q db.Querier) ([]xfer.Card, error) {
 	c, err := content.StoreCone(q)
+	if err != nil {
+		return nil, err
+	}
+	c, err = syncConeWithHeld(q, c)
 	if err != nil {
 		return nil, err
 	}

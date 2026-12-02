@@ -117,16 +117,16 @@ Internet-Draft               Fossil Horizons                October 2026
      6.1.  The Horizon Pragmas . . . . . . . . . . . . . . . . . . .  19
      6.2.  Server Behavior . . . . . . . . . . . . . . . . . . . . .  20
        6.2.1.  Delta Inflation . . . . . . . . . . . . . . . . . . .  21
-       6.2.2.  Boundary Labels . . . . . . . . . . . . . . . . . . .  21
-       6.2.3.  The Seed  . . . . . . . . . . . . . . . . . . . . . .  21
-       6.2.4.  Merge Base  . . . . . . . . . . . . . . . . . . . . .  22
+       6.2.2.  Boundary Labels . . . . . . . . . . . . . . . . . . .  22
+       6.2.3.  The Seed  . . . . . . . . . . . . . . . . . . . . . .  22
+       6.2.4.  Merge Base  . . . . . . . . . . . . . . . . . . . . .  23
        6.2.5.  Capability  . . . . . . . . . . . . . . . . . . . . .  23
-       6.2.6.  The Cursor  . . . . . . . . . . . . . . . . . . . . .  23
-       6.2.7.  Named Horizons  . . . . . . . . . . . . . . . . . . .  24
+       6.2.6.  The Cursor  . . . . . . . . . . . . . . . . . . . . .  24
+       6.2.7.  Named Horizons  . . . . . . . . . . . . . . . . . . .  25
      6.3.  Graceful Degradation  . . . . . . . . . . . . . . . . . .  26
-     6.4.  Not a Complete Origin . . . . . . . . . . . . . . . . . .  26
-   7.  Interactions  . . . . . . . . . . . . . . . . . . . . . . . .  26
-   8.  Security Considerations . . . . . . . . . . . . . . . . . . .  27
+     6.4.  Not a Complete Origin . . . . . . . . . . . . . . . . . .  27
+   7.  Interactions  . . . . . . . . . . . . . . . . . . . . . . . .  27
+   8.  Security Considerations . . . . . . . . . . . . . . . . . . .  28
    9.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  28
    10. References  . . . . . . . . . . . . . . . . . . . . . . . . .  28
      10.1.  Normative References . . . . . . . . . . . . . . . . . .  28
@@ -623,7 +623,9 @@ Internet-Draft               Fossil Horizons                October 2026
    seed therefore carries, in the same way, T cards applying to each
    such check-in the tags in force at it in the dense repository.  These
    check-ins, with C, are the entries of K: the check-ins of K that name
-   a primary parent not in K.
+   a primary parent not in K.  For a clone that states held entries
+   (Section 6.1), K here is the served set, and its entries are the
+   check-ins of the served set whose primary parent is not in it.
 
    With the seed applied, propagation begins at every entry with the
    state the dense repository has there, and every check-in in K derives
@@ -667,13 +669,13 @@ Internet-Draft               Fossil Horizons                October 2026
    required, and a user whose login equals the label has their pushed
    control artifacts refused (Section 5.2.3).
 
-   A seed is a function of C, the dense repository's tag state and the
-   latest D its origin has minted.  Two origins serving one repository
 Mestas                    Expires 20 April 2027                [Page 12]
 
 Internet-Draft               Fossil Horizons                October 2026
 
 
+   A seed is a function of C, the dense repository's tag state and the
+   latest D its origin has minted.  Two origins serving one repository
    mint the same seed for the same C and the same state, up to the U
    card, unless a shun has left one of them a later D than the other.
    An origin keeps no record of which clients hold which seeds.
@@ -722,14 +724,14 @@ Internet-Draft               Fossil Horizons                October 2026
    another implementation's seed label is, by that label, ordinary.  An
    origin MUST also refuse, in the same way and with the same error
    card, any pushed control artifact that carries a horizon-seed T card
-   (Section 5.2), whatever its U card.  The label test stays alongside
-   this shape test, for an artifact under the origin's label that
 
 Mestas                    Expires 20 April 2027                [Page 13]
 
 Internet-Draft               Fossil Horizons                October 2026
 
 
+   (Section 5.2), whatever its U card.  The label test stays alongside
+   this shape test, for an artifact under the origin's label that
    carries no binding card; only a foreign artifact that carries neither
    the origin's label nor a binding card is stored as ordinary.  Neither
    test identifies a seed minted before seeds had their own label and
@@ -778,14 +780,14 @@ Internet-Draft               Fossil Horizons                October 2026
    are its own store cone's.  It MUST also refuse a seed whose D card is
    earlier than that of the seed it holds: a newer tag state never
    yields an earlier D (Section 5.2.2), so an earlier one is a replay.
-   A seed whose D equals the held one's is accepted.  A deepen discards
-   the held seed first (Section 5.8), so the floor restarts at the new
 
 Mestas                    Expires 20 April 2027                [Page 14]
 
 Internet-Draft               Fossil Horizons                October 2026
 
 
+   A seed whose D equals the held one's is accepted.  A deepen discards
+   the held seed first (Section 5.8), so the floor restarts at the new
    C.  A refused seed is handled as a wrongly signed one: the clone
    falls back to the content horizon and reports it.  An origin's seed-
    signing command is configured apart from its check-in signing command
@@ -835,8 +837,6 @@ Internet-Draft               Fossil Horizons                October 2026
 
 
 
-
-
 Mestas                    Expires 20 April 2027                [Page 15]
 
 Internet-Draft               Fossil Horizons                October 2026
@@ -847,11 +847,13 @@ Internet-Draft               Fossil Horizons                October 2026
    With the seed and the boundary labels in place, the derivation runs
    unmodified over the held artifacts.  Leaves are exact: the leaf test
    of [FossilRepoState] reads a check-in's children and their branches,
-   every child of a check-in in K is in K under either rule
-   (Section 3.1), and branch state is exact for every check-in in K, so
-   the test sees exactly what it sees on a dense store.  Branch and tag
-   state is exact for every check-in in K.  The timeline is exact above
-   C and ends at the boundary hashes.  Merge ancestry is exact within K.
+   every child of a check-in served is served, because K under either
+   rule (Section 3.1) and the served set of Section 6.1 are both closed
+   under descendants, and branch state is exact for every check-in
+   served, so the test sees exactly what it sees on a dense store.
+   Branch and tag state is exact for every check-in in K.  The timeline
+   is exact above C and ends at the boundary hashes.  Merge ancestry is
+   exact within K.
 
    A clone SHOULD render a boundary hash as the horizon rather than as a
    missing parent, and MUST NOT describe it as damage.  Verification
@@ -890,8 +892,6 @@ Internet-Draft               Fossil Horizons                October 2026
 
    Bisect:  A bisection whose good end is below the horizon deepens to
       it before it begins.
-
-
 
 Mestas                    Expires 20 April 2027                [Page 16]
 
@@ -1049,6 +1049,42 @@ Internet-Draft               Fossil Horizons                October 2026
    Absent this pragma, the request is for the content horizon, and the
    origin sends every structural artifact.
 
+   A structural request also states what the clone holds, one line per
+   held entry:
+
+   pragma horizon-held <hash>
+
+   A held entry is a check-in whose manifest the clone holds and whose
+   primary parent it does not hold, other than C, which is implied.  A
+   baseline held below the horizon for its delta's sake (Section 5.1) is
+   not one, unless the seed the clone holds applies tags to it, as a
+   seed does to entries alone (Section 5.2.1).  The origin serves the
+   served set: K together with every descendant of each stated entry
+
+Mestas                    Expires 20 April 2027                [Page 19]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
+   that it holds as a check-in.  The served set is closed under
+   descendants, as K is, and holds everything the clone was served
+   before, because every check-in served descends from an entry.
+   Wherever Section 5 and Section 6.2 speak of K for a structural
+   request, they mean the served set; for a request that states no entry
+   the two are the same.
+
+   Under the descendants rule the entries add nothing a later K lacks.
+   Under the leaves rule K can lose check-ins (Section 6.2), and without
+   the entries the origin would stop seeding what the clone holds there
+   and stop sending the children those check-ins gain, so the clone
+   would show them on no branch and as leaves.  A clone states its
+   entries on every structural request, at most 1024 of them, and a
+   cursor (Section 6.2.6) is handed out from the classification of the
+   served set, so a clone whose entries changed sends none.  An origin
+   ignores the surplus, a hash it does not hold as a check-in, and the
+   line in a request for the content horizon.  An origin that does not
+   recognize the line ignores it and serves K.
+
    Any request MAY carry the cursor of Section 6.2.6:
 
    pragma horizon-cursor <n>
@@ -1056,15 +1092,6 @@ Internet-Draft               Fossil Horizons                October 2026
    A cloning client that cannot name C by its hash names it instead, in
    the first request and in place of the horizon pragma, as
    Section 6.2.7 states.
-
-
-
-
-
-Mestas                    Expires 20 April 2027                [Page 19]
-
-Internet-Draft               Fossil Horizons                October 2026
-
 
 6.2.  Server Behavior
 
@@ -1076,23 +1103,37 @@ Internet-Draft               Fossil Horizons                October 2026
    boundary labels and the seed.  The origin MUST bound the per-round
    walk exactly as a dense clone bounds its batches.
 
-   The classification is a function of the cone and of the artifacts the
-   origin holds, and every set it computes grows monotonically as
-   artifacts are appended: a check-in that enters K never leaves it, a
-   blob named above the horizon stays above, a manifest K reaches stays
-   reached.  The one exception is an artifact that arrives after an
-   artifact already held cited it as a parent, baseline or node, which
-   can bring older check-ins into K.  An origin SHOULD therefore keep
-   the classification keyed by the cone digest and the prefix of its
-   store it classified, extend it on each request by classifying only
-   the artifacts appended since, and recompute it in full only when an
-   appended artifact carries a name a held P, B or S card cited while it
-   was absent.  A blob arriving after the manifest that names it needs
-   no recomputation: classified as a holding nothing references, it is
-   kept, which is more than the exact answer and never less.  Without
-   this an origin re-reads its store on every request that follows a
-   push, and a store of a few hundred thousand check-ins answers a one-
-   artifact pull in minutes.
+   The classification is a function of the cone, of the held entries a
+   structural request states (Section 6.1), and of the artifacts the
+   origin holds.  As artifacts are appended, a blob named above the
+   horizon stays above and a manifest the served set reaches stays
+   reached.  Under the descendants rule a check-in that enters K never
+   leaves it.  Under the leaves rule it can: a childless check-in that
+   gains a child no longer contributes its nearest common ancestors with
+   C, and their descendants leave K unless another childless check-in's
+   ancestry meets C's there.  The held entries keep what a clone was
+   served in the served set, and an origin that extends a
+   classification, keeping every check-in once in K, serves a superset
+   of the served set that is still closed under descendants, which is
+   sound.  The one exception to extending is an artifact that arrives
+
+Mestas                    Expires 20 April 2027                [Page 20]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
+   after an artifact already held cited it as a parent, baseline or
+   node, which can bring older check-ins into K.  An origin SHOULD
+   therefore keep the classification keyed by the cone digest, the held
+   entries and the prefix of its store it classified, extend it on each
+   request by classifying only the artifacts appended since, and
+   recompute it in full only when an appended artifact carries a name a
+   held P, B or S card cited while it was absent.  A blob arriving after
+   the manifest that names it needs no recomputation: classified as a
+   holding nothing references, it is kept, which is more than the exact
+   answer and never less.  Without this an origin re-reads its store on
+   every request that follows a push, and a store of a few hundred
+   thousand check-ins answers a one-artifact pull in minutes.
 
    The references a classification reads -- each structural artifact's
    kind and the artifacts its P, B, S, F and A cards name -- do not
@@ -1114,14 +1155,6 @@ Internet-Draft               Fossil Horizons                October 2026
    walk SHOULD be kept like the classification: descend only slots that
    may reach the cone, visit each node once per bound it is reached
    under (a node's last slot takes its bound from its parent, and a
-
-
-
-Mestas                    Expires 20 April 2027                [Page 20]
-
-Internet-Draft               Fossil Horizons                October 2026
-
-
    wider bound decides for a narrower one), and record what was walked
    with the classification, so a later request walks only the trees
    appended since.  Its first walk then costs the manifests and their
@@ -1139,6 +1172,11 @@ Internet-Draft               Fossil Horizons                October 2026
    scoped request, a delta whose base is not in the request's keep set;
    it MUST send such an artifact in full form.  An origin MAY continue
    to send deltas whose base is in the keep set verbatim.
+
+Mestas                    Expires 20 April 2027                [Page 21]
+
+Internet-Draft               Fossil Horizons                October 2026
+
 
    The check is per served delta and is a membership test against the
    keep set; reconstruction is required only for the deltas that cross
@@ -1171,13 +1209,6 @@ Internet-Draft               Fossil Horizons                October 2026
 
    pragma horizon-seed <hash-or-dash>
 
-
-
-Mestas                    Expires 20 April 2027                [Page 21]
-
-Internet-Draft               Fossil Horizons                October 2026
-
-
    naming the seed the client currently holds, or - if it holds none.
    The origin computes the seed for C.  If its name differs from the one
    offered, the origin emits:
@@ -1196,6 +1227,12 @@ Internet-Draft               Fossil Horizons                October 2026
    An announcement is good for the reply that made it only.  If the
    names agree the origin emits nothing.  A file card whose hash no
    horizon-seed pragma in the same reply named is an ordinary artifact.
+
+
+Mestas                    Expires 20 April 2027                [Page 22]
+
+Internet-Draft               Fossil Horizons                October 2026
+
 
    An origin MUST NOT advertise the structural level (Section 6.2.5)
    unless it is sending a seed in the same reply or the client's offered
@@ -1227,13 +1264,6 @@ Internet-Draft               Fossil Horizons                October 2026
    counts them; cherry-pick, backout and integrate merges pending in the
    check-out are not secondaries.  An answer whose hashes do not repeat
    the query is no answer.  A card handler sees six tokens ([FossilSync]
-
-
-Mestas                    Expires 20 April 2027                [Page 22]
-
-Internet-Draft               Fossil Horizons                October 2026
-
-
    Section 5.2), so an answer repeats at most three hashes: a query
    carries at most two secondaries, and an origin answers none with
    more.  An origin that does not hold every check-in named answers
@@ -1254,6 +1284,12 @@ Internet-Draft               Fossil Horizons                October 2026
    MUST NOT enter the structural horizon unless the reply to its first
    round carried horizon-served structural, and a store already at the
    structural horizon MUST NOT stay there through a pull or sync whose
+
+Mestas                    Expires 20 April 2027                [Page 23]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
    replies did not carry it (Section 6.3).  A client SHOULD report which
    mode a transfer used.
 
@@ -1282,14 +1318,6 @@ Internet-Draft               Fossil Horizons                October 2026
    A client holding a cursor for the origin it addresses sends it on
    every request, and MAY then announce nothing with igot on a pull-only
    request.  On a request that sends it MUST still announce, but MAY
-
-
-
-Mestas                    Expires 20 April 2027                [Page 23]
-
-Internet-Draft               Fossil Horizons                October 2026
-
-
    announce only the artifacts it appended after the recorded count,
    since every older artifact either came from this origin or was
    announced to it by a prior converged exchange that sent.  The
@@ -1312,6 +1340,12 @@ Internet-Draft               Fossil Horizons                October 2026
    classification withheld, it keeps that node; either way it records
    the position at which the classification changed, and a request
    carrying a cursor below that position is answered as if it carried
+
+Mestas                    Expires 20 April 2027                [Page 24]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
    none, once, and the reply's cursor moves the client past it.
 
    The cursor changes what is announced, never what is answered: an
@@ -1338,14 +1372,6 @@ Internet-Draft               Fossil Horizons                October 2026
    the horizon pragma; and <depth> is required, plain base-10 digits
    that fit an unsigned 32-bit integer, 0 meaning the named check-in
    itself.  A request carries at most one of horizon and horizon-name;
-
-
-
-Mestas                    Expires 20 April 2027                [Page 24]
-
-Internet-Draft               Fossil Horizons                October 2026
-
-
    the structural, seed, cursor and path-cone pragmas combine with
    horizon-name exactly as they do with horizon.  Every later request,
    for the rest of the clone and for every pull, sync or deepen after
@@ -1359,17 +1385,22 @@ Internet-Draft               Fossil Horizons                October 2026
    resolves, as Fossil resolves a symbolic name, to the most recent
    check-in carrying the tag sym-<name> as an active tag (singleton or
    propagated, not cancelled), which covers branches and tags alike.
-   Most recent is the highest event mtime; a tie goes to the
-   lexicographically lowest full hash, never to a local row number, so
-   that two origins resolve a name alike.  Hash prefixes are never
-   accepted.  From the check-in named, the origin steps back <depth>
-   times along primary parents (the first P card), stopping early at a
-   check-in with no parent; the check-in it stops at is C.
+   Most recent is the highest event mtime.  Of check-ins tied on it, one
+   that another descends from through any parent is dropped, then the
+   lowest full hash wins, never a local row number, so two origins
+   resolve a name alike.  Hash prefixes are never accepted.  From the
+   check-in named, the origin steps back <depth> times along first P
+   cards, stopping early at a root; the check-in it stops at is C.
 
    The origin then emits, before any file card and before horizon-
    served:
 
    pragma horizon-resolved <hash> <steps>
+
+Mestas                    Expires 20 April 2027                [Page 25]
+
+Internet-Draft               Fossil Horizons                October 2026
+
 
    where <hash> is C's full hash and <steps> the number of steps taken:
    <depth>, or fewer if history ran out.  It then serves the request
@@ -1394,14 +1425,6 @@ Internet-Draft               Fossil Horizons                October 2026
    A client whose first reply carries horizon-resolved takes its hash as
    C, and when <steps> is less than the requested depth it reports that
    history ran out after <steps>.  A reply without it means the peer
-
-
-
-Mestas                    Expires 20 April 2027                [Page 25]
-
-Internet-Draft               Fossil Horizons                October 2026
-
-
    ignored the pragma and served densely, as a horizon-ignorant peer
    does.  The client then completes the dense transfer, resolves <name>
    and <depth> over what it holds by the same rule, classifies locally
@@ -1429,6 +1452,12 @@ Internet-Draft               Fossil Horizons                October 2026
    horizon-served structural, as from a horizon-ignorant peer or an
    origin that could not seed, the store MUST fall back to the content
    horizon at the same C and rule, record that depth in place of the
+
+Mestas                    Expires 20 April 2027                [Page 26]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
    structural one, discard its seed, fetch what the content horizon
    holds that it lacks (the manifests and sub-manifest nodes below C),
    and report that it did.  Staying structural would leave it naming as
@@ -1450,14 +1479,6 @@ Internet-Draft               Fossil Horizons                October 2026
 
    Path cones: compose by intersection on blobs, as Section 3 states,
    and elide the sub-manifest nodes outside the cone as the sparse store
-
-
-
-Mestas                    Expires 20 April 2027                [Page 26]
-
-Internet-Draft               Fossil Horizons                October 2026
-
-
    does.  A path cone elides no manifest and the derivation reads no
    node, so a path-cone-plus-content-horizon clone still derives
    exactly, and a path-cone-plus-structural-horizon clone derives
@@ -1485,6 +1506,14 @@ Internet-Draft               Fossil Horizons                October 2026
    that it derives from the bytes present and needs no horizon term in
    its key.
 
+
+
+
+Mestas                    Expires 20 April 2027                [Page 27]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
 8.  Security Considerations
 
    The seed is the only element of this document that asks a clone to
@@ -1506,14 +1535,6 @@ Internet-Draft               Fossil Horizons                October 2026
    The horizon pragmas enlarge the request-parse surface by a bounded
    number of fixed-arity cards.  The held-set computation on the origin
    is an ancestry walk; it MUST carry the same depth and visited-node
-
-
-
-Mestas                    Expires 20 April 2027                [Page 27]
-
-Internet-Draft               Fossil Horizons                October 2026
-
-
    bounds as any other server-side graph walk, and the merge-base query
    MUST be bounded the same way, so that a crafted request does not
    convert an unauthenticated round into an amplification primitive.
@@ -1543,6 +1564,12 @@ Internet-Draft               Fossil Horizons                October 2026
    [FossilDelta]
               Hipp, D. R., Ed., Beal, S., and D. Shearer, "The Fossil
               Delta Format", Work in Progress, Internet-Draft, draft-
+
+Mestas                    Expires 20 April 2027                [Page 28]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
               fossil-delta-format-00, 2026,
               <https://datatracker.ietf.org/doc/html/draft-fossil-delta-
               format-00>.
@@ -1560,15 +1587,6 @@ Internet-Draft               Fossil Horizons                October 2026
               draft-fossil-sparse-cone-00, 2026,
               <https://datatracker.ietf.org/doc/html/draft-fossil-
               sparse-cone-00>.
-
-
-
-
-
-Mestas                    Expires 20 April 2027                [Page 28]
-
-Internet-Draft               Fossil Horizons                October 2026
-
 
    [FossilSync]
               Hipp, D. R., Ed., Beal, S., and D. Shearer, "The Fossil
@@ -1602,6 +1620,12 @@ Appendix A.  Implementation Sequencing
    implementation:
 
    1.  Delta inflation for crossing bases (Section 6.2.1), cluster
+
+Mestas                    Expires 20 April 2027                [Page 29]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
        suppression, and the transit refinement of Section 4.2.  These
        correct the path-cone serve path as well and ship before any
        horizon does.
@@ -1617,14 +1641,6 @@ Appendix A.  Implementation Sequencing
        below C are a meaningful share of what a content horizon still
        transfers.  That share is a property of the repository, not of
        this document.
-
-
-
-
-Mestas                    Expires 20 April 2027                [Page 29]
-
-Internet-Draft               Fossil Horizons                October 2026
-
 
    5.  The seed, boundary labels, re-seeding, and the structural horizon
        (Section 5), gated on the measurement.
@@ -1660,6 +1676,12 @@ Appendix C.  Changes in This Revision
 
    *  Section 3.1, Section 3.4: the leaves rule is restated over P cards
       alone.  K is the descendants of C and of each nearest common
+
+Mestas                    Expires 20 April 2027                [Page 30]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
       ancestor of C and a childless check-in (one no P card names, open
       or closed), so that K is closed under descendants under either
       rule.  The earlier rule held each open leaf's path back to its
@@ -1673,14 +1695,6 @@ Appendix C.  Changes in This Revision
       alone.  A branch forked below C that merges C in has such a check-
       in, and its branch state propagates to it from below the horizon;
       seeded at C only, it derived no branch.  Normative change.
-
-
-
-
-Mestas                    Expires 20 April 2027                [Page 30]
-
-Internet-Draft               Fossil Horizons                October 2026
-
 
    *  Section 3.1, Section 3.4, Section 5, Section 5.5: the leaves rule
       names a check-in no P card names "childless", distinct from the
@@ -1718,6 +1732,12 @@ Internet-Draft               Fossil Horizons                October 2026
 
    *  Section 3.4: reporting what each rule would hold is guidance for
       the tool that suggests a horizon, not an obligation on the wire;
+
+Mestas                    Expires 20 April 2027                [Page 31]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
       an origin may expose the figures outside this protocol.  Editorial
       clarification.
 
@@ -1729,14 +1749,6 @@ Internet-Draft               Fossil Horizons                October 2026
    *  Section 3.4: states that the leaves rule can hold effectively the
       whole history when childless check-ins fork near the root, with
       the measurement on the Fossil repository.  No rule change.
-
-
-
-
-Mestas                    Expires 20 April 2027                [Page 31]
-
-Internet-Draft               Fossil Horizons                October 2026
-
 
    *  Section 5.2, Section 5.2.2, Section 6.2.3: a seed's D card is the
       latest tag event it summarizes rounded up to a whole second, with
@@ -1776,6 +1788,12 @@ Internet-Draft               Fossil Horizons                October 2026
       two secondaries so that the answer fits a card's six tokens.  The
       earlier form took two hashes, and a merge into a check-out with a
       merge already pending could be answered a base Fossil would not
+
+Mestas                    Expires 20 April 2027                [Page 32]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
       choose.  Normative change.
 
    *  Section 5.3, Section 6.2.2: a boundary hash is a parent, not in K,
@@ -1785,14 +1803,6 @@ Internet-Draft               Fossil Horizons                October 2026
       check-ins, so a held baseline's parent went unlabelled and the
       clone requested what the origin never sends; the paragraph that
       called this a bounded over-fetch is corrected.  Normative change.
-
-
-
-
-Mestas                    Expires 20 April 2027                [Page 32]
-
-Internet-Draft               Fossil Horizons                October 2026
-
 
    *  Section 5.2.2, Section 5.2.3: the seed's U card is the origin's
       own seed label, which appears on nothing it writes for sharing,
@@ -1834,6 +1844,12 @@ Internet-Draft               Fossil Horizons                October 2026
 
    *  Section 5.2.2, Section 6.2.3: a seed's D card is the latest tag
       event in the repository, cancels included, not the latest of the
+
+Mestas                    Expires 20 April 2027                [Page 33]
+
+Internet-Draft               Fossil Horizons                October 2026
+
+
       events it summarizes.  Dated from the events in force, a seed
       moved earlier when the latest of them was cancelled or a closed
       branch was reopened, and the clone's D floor refused the re-seed
@@ -1845,46 +1861,30 @@ Internet-Draft               Fossil Horizons                October 2026
       D floor refused it and kept the content horizon.  Normative
       change.
 
-Mestas                    Expires 20 April 2027                [Page 33]
-
-Internet-Draft               Fossil Horizons                October 2026
+   *  Section 6.1, Section 6.2, Section 5.2.1, Section 5.4: a structural
+      clone states its held entries with the horizon-held pragma, and
+      the origin serves the served set, K together with every descendant
+      of each, and seeds the served set's entries.  The earlier text
+      said a check-in that enters K never leaves it, which holds for the
+      descendants rule only: under the leaves rule a childless check-in
+      that gains a child takes the descendants of its nearest common
+      ancestors with C out of K, and the origin stopped seeding the
+      check-ins the clone held there and stopped sending their new
+      children, so the clone showed them on no branch and as leaves.
+      Normative change.
 
+   *  Section 6.2.7: when check-ins tied on mtime are candidates for a
+      name, one that another descends from through any parent, merge
+      parents included, is dropped before the lowest full hash decides,
+      so a name never resolves to an ancestor of the check-in it should
+      name.  The earlier text went straight to the lowest hash, and a
+      branch committed within one clock tick resolved to an ancestor of
+      its tip.  Normative change.
 
 Author's Address
 
    Dan Mestas
    Email: dan5446@gmail.com
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

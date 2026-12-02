@@ -128,34 +128,34 @@ Internet-Draft            Fossil Sync Protocol              October 2026
      8.8.  Gimme Eligibility Filters . . . . . . . . . . . . . . . .  33
      8.9.  Loop Termination  . . . . . . . . . . . . . . . . . . . .  34
    9.  Pragmas . . . . . . . . . . . . . . . . . . . . . . . . . . .  34
-     9.1.  Version Negotiation . . . . . . . . . . . . . . . . . . .  34
-     9.2.  Unversioned-File Pragmas  . . . . . . . . . . . . . . . .  35
-     9.3.  Configuration Exchange  . . . . . . . . . . . . . . . . .  35
-     9.4.  Commit-Lock Pragmas . . . . . . . . . . . . . . . . . . .  36
-     9.5.  Private-Content and Discovery Pragmas . . . . . . . . . .  37
-   10. Error Handling  . . . . . . . . . . . . . . . . . . . . . . .  38
-     10.1.  Error Card . . . . . . . . . . . . . . . . . . . . . . .  38
-     10.2.  Message Card . . . . . . . . . . . . . . . . . . . . . .  39
-   11. Security Considerations . . . . . . . . . . . . . . . . . . .  40
-     11.1.  Credential Replay  . . . . . . . . . . . . . . . . . . .  40
-     11.2.  Private-Content Exposure and Protected Transport . . . .  41
-     11.3.  Line-Length Bounds and Resource Exhaustion . . . . . . .  41
-     11.4.  SHA3-256 Downgrade Prevention  . . . . . . . . . . . . .  41
-   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  41
-   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  43
-     13.1.  Normative References . . . . . . . . . . . . . . . . . .  44
-     13.2.  Informative References . . . . . . . . . . . . . . . . .  45
-   Appendix A.  Examples . . . . . . . . . . . . . . . . . . . . . .  45
-     A.1.  Basic Push/Pull Convergence (Two Rounds)  . . . . . . . .  45
-     A.2.  SHA3 Version Gate (Clone Reply) . . . . . . . . . . . . .  47
-     A.3.  Private Content Suppression . . . . . . . . . . . . . . .  47
-     A.4.  Comment Lines and Clock-Skew Timestamp  . . . . . . . . .  50
-     A.5.  Authentication Example  . . . . . . . . . . . . . . . . .  50
-   Appendix B.  ABNF . . . . . . . . . . . . . . . . . . . . . . . .  51
-   Appendix C.  Anomalies  . . . . . . . . . . . . . . . . . . . . .  55
-   Appendix D.  Changes in This Revision . . . . . . . . . . . . . .  55
-   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  57
-
+     9.1.  Version Negotiation . . . . . . . . . . . . . . . . . . .  35
+     9.2.  Unversioned-File Pragmas  . . . . . . . . . . . . . . . .  36
+     9.3.  Configuration Exchange  . . . . . . . . . . . . . . . . .  36
+       9.3.1.  Signed Erasures . . . . . . . . . . . . . . . . . . .  37
+     9.4.  Commit-Lock Pragmas . . . . . . . . . . . . . . . . . . .  38
+     9.5.  Private-Content and Discovery Pragmas . . . . . . . . . .  39
+   10. Error Handling  . . . . . . . . . . . . . . . . . . . . . . .  41
+     10.1.  Error Card . . . . . . . . . . . . . . . . . . . . . . .  41
+     10.2.  Message Card . . . . . . . . . . . . . . . . . . . . . .  42
+   11. Security Considerations . . . . . . . . . . . . . . . . . . .  43
+     11.1.  Credential Replay  . . . . . . . . . . . . . . . . . . .  43
+     11.2.  Private-Content Exposure and Protected Transport . . . .  43
+     11.3.  Line-Length Bounds and Resource Exhaustion . . . . . . .  43
+     11.4.  SHA3-256 Downgrade Prevention  . . . . . . . . . . . . .  43
+   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  43
+   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  46
+     13.1.  Normative References . . . . . . . . . . . . . . . . . .  46
+     13.2.  Informative References . . . . . . . . . . . . . . . . .  47
+   Appendix A.  Examples . . . . . . . . . . . . . . . . . . . . . .  48
+     A.1.  Basic Push/Pull Convergence (Two Rounds)  . . . . . . . .  48
+     A.2.  SHA3 Version Gate (Clone Reply) . . . . . . . . . . . . .  49
+     A.3.  Private Content Suppression . . . . . . . . . . . . . . .  50
+     A.4.  Comment Lines and Clock-Skew Timestamp  . . . . . . . . .  53
+     A.5.  Authentication Example  . . . . . . . . . . . . . . . . .  53
+   Appendix B.  ABNF . . . . . . . . . . . . . . . . . . . . . . . .  53
+   Appendix C.  Anomalies  . . . . . . . . . . . . . . . . . . . . .  57
+   Appendix D.  Changes in This Revision . . . . . . . . . . . . . .  58
+   Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  60
 
 
 
@@ -1198,14 +1198,18 @@ VERSION >= 22700 AND (DATE > 20250727 OR (DATE == 20250727 AND TIME >= 110500))
 6.6.  Capability Model
 
    Server capability letters include Read o for pull and discovery,
-   Write i for push, Clone g, Private x, and Admin a for configuration/
-   user management.  The server checks each card’s required capability
-   and emits error when lacking, except where an owning section
-   specifies silent behavior.  A push card from a principal without
-   Write is refused in one of two forms, and neither ends card
-   processing.  If a pull card was already accepted earlier in the same
-   request, the server MUST NOT reset accumulated output and MUST emit
-   the nonfatal message "pull only - not authorized to push"
+   Write i for push, Clone g, Private x, Admin a for configuration/user
+   management, and Setup s.  Setup implies Admin and every other
+   capability, and only a principal holding Setup can grant it, so it is
+   a step above Admin.  No card in this document requires Setup; an
+   extension that requires it for a card says so (draft-fossil-
+   submanifests does for its settings).  The server checks each card’s
+   required capability and emits error when lacking, except where an
+   owning section specifies silent behavior.  A push card from a
+   principal without Write is refused in one of two forms, and neither
+   ends card processing.  If a pull card was already accepted earlier in
+   the same request, the server MUST NOT reset accumulated output and
+   MUST emit the nonfatal message "pull only - not authorized to push"
    (fossilized: message pull\sonly\s-\snot\sauthorized\sto\spush), which
    a client handles as Section 10.2 states.  Otherwise the server resets
    accumulated output and emits error not authorized to write.  In both
@@ -1220,10 +1224,6 @@ VERSION >= 22700 AND (DATE > 20250727 OR (DATE == 20250727 AND TIME >= 110500))
    refused push yields the message form.  Commit-lock acquisition and
    release are governed solely by Section 9.4’s lock-table rules, not by
    an additional Write-capability check.
-
-
-
-
 
 
 
@@ -1866,6 +1866,46 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    version, uv-push-ok, uv-pull-only, ci-lock-fail, avoid-delta-
    manifests, and link.
 
+   Extension documents define further names, which a receiver that does
+   not implement them takes down the ignore path above: cone and cone-
+   not (draft-fossil-sparse-cone, client-to-server); horizon, horizon-
+   structural, horizon-seed, horizon-mergebase, and horizon-cursor
+   (draft-fossil-horizon, client-to-server); horizon-below, horizon-
+   seed, horizon-mergebase, horizon-served, and horizon-cursor (draft-
+   fossil-horizon, server-to-client).  Each is an extension pragma in
+   the sense of the production below and is specified by the document
+   that names it.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 34]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
    A known pragma received in the direction not assigned above is
    silently ignored before argument parsing, exactly like an unknown
    pragma, and MUST NOT change receiver state.  A bare pragma has no
@@ -1898,14 +1938,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    DATE TIME carries DATE/TIME as YYYYMMDD/HHMMSS integers.  On a full
    client version, the server replaces request-local peer VERSION, DATE,
    and TIME and emits full server-version VERSION DATE TIME; before one,
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 34]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    these server peer values are 0, 00000000, and 000000.  A short three-
    or four-token version pragma updates only VERSION and retains its
    prior DATE/TIME; a short client-version emits no server-version.  The
@@ -1914,6 +1946,21 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    RELEASE_VERSION_NUMBER and DATE/TIME as 00000000/000000.  These
    values govern the SHA3 gate, the private-content gimme answer of
    Section 8.6, and the cookie gate.
+
+
+
+
+
+
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 35]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
 9.2.  Unversioned-File Pragmas
 
@@ -1954,14 +2001,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    union of all scalar groups it requested for the exchange; it does not
    need or get per-card group identity.
 
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 35]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    Table groups /shun, /user, /reportfmt, /concealed, and /subscriber
    use config /GROUPNAME SIZE; GROUPNAME remains the response
    correlation; row serialization is out of scope.
@@ -1971,6 +2010,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    accepts authorized /shun, /user, /reportfmt, /concealed, and
    /subscriber table-group cards using their out-of-scope row
    serializations.  Only exactly config NAME SIZE with decimal SIZE
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 36]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
    enters the configuration handler.  Other malformed config forms,
    including signed or non-decimal SIZE, take the unknown-card path,
    which resets output, emits error bad command: LINE (Section 5.2),
@@ -1984,6 +2031,87 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    settings, encoded as scalar /config; their execution and identities
    are server-local and outside interoperability.
 
+9.3.1.  Signed Erasures
+
+   This subsection describes an extension the reference implementation
+   makes to /shun exchange.  It changes no card and no payload; a peer
+   that does not implement it reads every row it produces as an ordinary
+   shun row.
+
+   A /shun row travels as one config /shun SIZE card per row, with the
+   payload Fossil's server sends:
+
+   MTIME SP QUOTED-UUID SP scom SP QUOTED-SCOM
+
+   MTIME is decimal Unix seconds, QUOTED-UUID the complete lowercase-hex
+   artifact name, and QUOTED-SCOM the row's comment, each quoted as for
+   scalar /config.
+
+   A signed erasure is a row whose SCOM has this form, where SIG is the
+   unpadded base64url encoding (86 characters) of a 64-byte Ed25519
+   signature, NOT-BEFORE is decimal Unix seconds with no sign and no
+   leading zero, and REASON is free text:
+
+   signed-scom = "e1:" SIG ":" NOT-BEFORE ":" KIND [ SP REASON ]
+   KIND        = "erase" / "cancel"
+
+   The signature is over the octets below, joined by single LF octets
+   with no trailing LF, where PROJECT-CODE is the repository's project
+   code and UUID and MTIME are the row's own:
+
+   "zit-erasure-v1" LF PROJECT-CODE LF UUID LF MTIME LF
+   NOT-BEFORE LF KIND LF REASON
+
+
+
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 37]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
+   A repository that implements the extension pins one Ed25519 public
+   key in the scalar /config setting erasure-key, 64 lowercase hex.  A
+   clone adopts the origin's erasure-key with the scalar settings it
+   requests; an ordinary pull, push, or sync never changes it.  A
+   repository with no erasure-key neither applies nor accepts a signed
+   row by this subsection.
+
+   A client sends reqconfig /shun on the first round of every pull and
+   sync session, not only during clone, and records a row it receives
+   outside clone only when the row's statement verifies against its
+   pinned erasure-key.  A push that carries rows asks for /shun the same
+   way.  On the next request the client sends, as config /shun cards
+   after every other card, each of its verified rows the reply did not
+   carry, so a row the server already holds is not sent again, and a
+   server that refuses them has already read the request's file cards.
+
+   A server that pins an erasure-key accepts a pushed /shun row from a
+   requester whose push card it accepted (Section 6.6) when the row's
+   statement verifies against that key; the Admin requirement for a
+   recognized config card does not apply to such a row.  Any other
+   pushed /shun row, signed or not, MUST be refused with error not
+   authorized to push configuration before any content of the request is
+   stored.  A server without an erasure-key applies the Admin rule
+   above.
+
+   Rows for one UUID fold: a row that is not a signed erasure is a shun
+   from the moment it is recorded; otherwise the newest verified row
+   decides, an erase taking effect once the receiver's clock reaches its
+   NOT-BEFORE and a cancel neutralising the newest erase before it only
+   when the cancel's MTIME precedes that erasure's NOT-BEFORE.  A row
+   that does not verify takes no part.  A peer that does not implement
+   this subsection applies a signed row at once and keeps it after a
+   cancel.  Once an erasure has taken effect, a receiver records a plain
+   row for its UUID with SCOM erasure applied, which keeps it in effect
+   when a later change of erasure-key leaves the signed row verifying
+   against nothing; such a row is not a signed erasure and travels as
+   any plain row does.
+
 9.4.  Commit-Lock Pragmas
 
    pragma ci-lock HASH CLIENT-ID has exactly an artifact-hash HASH
@@ -1994,6 +2122,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    old or its HASH is no longer a leaf.  It considers only a remaining
    row named for the requested HASH; locks for other HASH values do not
    conflict.  If a matching row exists, it preserves that row without
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 38]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
    refresh or replacement.  If its stored CLIENT-ID differs from the
    request CLIENT-ID, the server emits pragma ci-lock-fail LOGIN MTIME;
    if it matches, it emits no lock result.  In either case, a matching
@@ -2010,14 +2146,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    behavior without a separate Write-capability or named-principal test
    at this pragma; authentication and operation-card authorization
    remain governed by their own ordered cards. ci-lock-fail is server-
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 36]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    to-client and contains only the fossilized LOGIN and unsigned-decimal
    MTIME.  The reference client treats it as a diagnostic for the
    current checkout, records the failure, and continues reply
@@ -2049,6 +2177,15 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    emits eligible public cluster igot announcements, enclosed as
    Section 5.3 requires.
 
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 39]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
    req-links is request-local: it permits zero or more pragma link URL
    ARG MTIME only in the response to that same request; absent it,
    server MUST emit no links.  URL is fossilized HTTP(S) alternative
@@ -2066,14 +2203,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    https:// forms enter HTTP(S) parsing and can be stored; exact
    lowercase ssh:// and file: forms are also recognized but are not
    stored.  Other forms fall through to local-path parsing: an existing
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 37]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    repository path gets protocol file and is not stored; otherwise the
    server fails fatally as an unknown repository.  An HTTP(S) port
    consumes its run of decimal digits without range validation; parsing
@@ -2104,6 +2233,15 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    which artifacts the client sends or requests, does not affect
    artifacts already created, and is not stored in the repository.
 
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 40]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
 10.  Error Handling
 
 10.1.  Error Card
@@ -2121,14 +2259,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    discarded as an error condition but does not terminate parsing: the
    client consumes permitted trailing cards, records any push it
    subsequently receives, and attempts the mandatory second clone round.
-
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 38]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
 
    Client reply processing preserves the successfully processed prefix
    of a reply.  Receipt of an ordinary error card commits that prefix
@@ -2160,6 +2290,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    processing); later authorized cards may still follow where explicitly
    defined, e.g. clone refusal resets then writes push before error.
    SHA3 gate and unauthorized send-private are non-reset append sites.
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 41]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
    Unauthorized marked private content has the receiver- and card-
    specific behavior in Section 7.5.  Every non-reset append site
    continues parsing in the same request transaction; prior and later
@@ -2177,14 +2315,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    mutations; at ordinary request end, those prior mutations commit.
 
 10.2.  Message Card
-
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 39]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
 
    message TEXT
 
@@ -2214,6 +2344,16 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    request exists.  A matching text received while SYNC_PUSH is already
    clear follows the ordinary advisory path.
 
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 42]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
 11.  Security Considerations
 
    The body-login mechanism sends USER, NONCE, and a calculated
@@ -2234,14 +2374,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    cache, so a byte-for-byte replay with a valid authentication token is
    not rejected by that cache.  A successful named login can supply the
    nonce later stored with mutation receipt provenance, whose uniqueness
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 40]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    is distinct from a protocol-level replay decision.
 
 11.2.  Private-Content Exposure and Protected Transport
@@ -2270,6 +2402,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
 
    application/x-fossil  Type name: application
 
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 43]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
       Subtype name: x-fossil
 
       Required parameters: none
@@ -2289,14 +2429,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
 
       Applications that use this media type: Fossil sync clients,
       servers, and compatible replication tools
-
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 41]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
 
       Fragment identifier considerations: none
 
@@ -2326,6 +2458,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
       Encoding considerations: binary; uncompressed sync with arbitrary
       payload octets
 
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 44]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
       Security considerations: Section 11; exposed diagnostic traffic
       may carry authentication material and repository content, and
       therefore requires an appropriately protected deployment transport
@@ -2346,13 +2486,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
 
       Person and email address to contact for further information: Dan
       Shearer, dan@shearer.org (mailto:dan@shearer.org)
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 42]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
 
       Intended usage: LIMITED USE
 
@@ -2381,6 +2514,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
       Published specification: this document
 
       Applications that use this media type: Fossil bootstrap servers,
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 45]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
       clients, and compatible tools
 
       Fragment identifier considerations: none
@@ -2402,13 +2543,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
       Change controller: IETF
 
 13.  References
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 43]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
 
 13.1.  Normative References
 
@@ -2434,6 +2568,16 @@ Internet-Draft            Fossil Sync Protocol              October 2026
               <https://datatracker.ietf.org/doc/html/draft-fossil-repo-
               state-00>.
 
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 46]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
    [RFC1950]  Deutsch, P. and J. Gailly, "ZLIB Compressed Data Format
               Specification version 3.3", RFC 1950,
               DOI 10.17487/RFC1950, May 1996,
@@ -2456,15 +2600,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
               Specifications: ABNF", STD 68, RFC 5234,
               DOI 10.17487/RFC5234, January 2008,
               <https://www.rfc-editor.org/rfc/rfc5234>.
-
-
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 44]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
 
    [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
@@ -2491,6 +2626,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
               STD 7, RFC 9293, DOI 10.17487/RFC9293, August 2022,
               <https://www.rfc-editor.org/rfc/rfc9293>.
 
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 47]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
 Appendix A.  Examples
 
    fossil-sync fences contain decompressed bodies; http fences include
@@ -2515,13 +2658,6 @@ A.1.  Basic Push/Pull Convergence (Two Rounds)
 
    *Round 1 reply* (application/x-fossil-debug, 367 bytes body):
 
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 45]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    pragma server-version 22800 20260311 113146
    gimme 8e0933ed1ef9aa0051d185c8123f0b9ac79865e4b70098b877543fca0092c259
    gimme b1c1b05fea4f52bd90b15fdffd13f5c91dce6505f498eeb79b4952c2ea8d4d15
@@ -2532,6 +2668,27 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    The client creates two phantoms.
 
    *Round 2 request* (1058 bytes body):
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 48]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
    pragma client-version 22800 20260311 113146
    pull da3e69ab0655a7dd2aba2520b2d3302a97c85787 aa87ea41b0bb05ba528f7a3bdba700d7e23d6318
@@ -2571,13 +2728,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    beta content added server-side
    # timestamp 2026-07-02T18:31:13 errors 0
 
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 46]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    The payloads are exactly 270 and 31 bytes.  No Round 3 is needed.  No
    login appears because anonymous push/pull is allowed; no delta
    appears; production uses application/x-fossil; 22800 means 2.28.00.
@@ -2586,6 +2736,15 @@ A.2.  SHA3 Version Gate (Clone Reply)
 
    *Request* (Content-Type: application/x-fossil-debug, Content-Length:
    97):
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 49]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
    pragma client-version 19999 20260702 182649
    clone 3 1
@@ -2626,14 +2785,6 @@ A.3.  Private Content Suppression
 
    *Scenario 2 — Crafted gimme: date-gated private announcement*
 
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 47]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    Request (245-byte body):
 
    pragma client-version 20028 20260702 183000
@@ -2642,6 +2793,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    # C7D40B21E5F84A9308B21A5F63C4A9E70152D3B4
 
    Response (367-byte body):
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 50]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
    pragma server-version 22800 20260311 113146
    igot da4b6b0ea2b060ff6bf29c16a3b10be05afc9c1a75d605a45cf7267ea3e74091 1
@@ -2674,22 +2833,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
 
    Round 1 request (455 bytes total):
 
-
-
-
-
-
-
-
-
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 48]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    POST / HTTP/1.0
    Host: 127.0.0.1:9872
    User-Agent: Fossil/2.28 (2026-03-11 11:31:46 [52445a27f1])
@@ -2703,6 +2846,17 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    # 7258235C6A6B727E5C0F6E2E2576D36A234E63A3
 
    Round 1 reply (content-length 439 bytes):
+
+
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 51]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
    pragma server-version 22800 20260311 113146
    igot 23813573dea5ec687052a067866751f481e58ef4c478939ac601587a43f50b35
@@ -2737,15 +2891,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
 
    The 49-byte payload ends with LF and is immediately followed by:
 
-
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 49]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    private
    file da4b6b0ea2b060ff6bf29c16a3b10be05afc9c1a75d605a45cf7267ea3e74091 ed76b084599a372a5a17232f0bb67211145c0bde6b5a5ff542813d60fa07d3dc 317
 
@@ -2757,6 +2902,17 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    igot 393953a9803595823fb560ddbe333767840a5ad89748a12fc2cd00f533c6df8a 1
    igot da4b6b0ea2b060ff6bf29c16a3b10be05afc9c1a75d605a45cf7267ea3e74091 1
    # timestamp 2026-07-02T18:34:48 errors 0
+
+
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 52]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
 A.4.  Comment Lines and Clock-Skew Timestamp
 
@@ -2791,17 +2947,6 @@ A.5.  Authentication Example
 
                                  Table 7
 
-
-
-
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 50]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    NONCE         = SHA1("example-request-body-bytes")
                  = 5dfa03bd8645938b4e312a4fcdad5ebe6d4d4840
    shared-secret = SHA1("c1b2a3d4e5f60718293a4b5c6d7e8f9012345678"
@@ -2813,6 +2958,17 @@ Internet-Draft            Fossil Sync Protocol              October 2026
 Appendix B.  ABNF
 
    ABNF follows [RFC5234].  Prose enforces exact payload arithmetic.
+
+
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 53]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
   ; § B.1  Core tokens
 
@@ -2850,14 +3006,6 @@ Appendix B.  ABNF
   ; § B.2  Message-body structure
 
   sync-message     = 1*( sync-element )
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 51]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
   sync-element     = bare-card / file-transfer / cfile-transfer /
                      uvfile-transfer / config-transfer / comment-line
 
@@ -2870,6 +3018,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
   file-transfer    = file-card payload-octets
   cfile-transfer   = cfile-card payload-octets [ LF ]
   uvfile-transfer  = uvfile-card [ payload-octets ]
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 54]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
   config-transfer  = config-card payload-octets LF
 
   ; payload-octets is consumed by the exact SIZE or CSIZE value declared
@@ -2907,13 +3063,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
   servercode        = fossil-token
   projectcode       = artifact-hash
 
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 52]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
   clone-card        = "clone" SP decimal SP decimal LF
   clone-seqno-card  = "clone_seqno" SP decimal LF
   private-card      = "private" LF
@@ -2924,6 +3073,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
   uvigot-card       = "uvigot" SP fossilized SP decimal SP uv-hash-field
                       SP decimal LF
   uvgimme-card      = "uvgimme" SP fossilized LF
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 55]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
   ; § B.6  Content-transfer cards (§7)
 
@@ -2962,14 +3119,6 @@ Internet-Draft            Fossil Sync Protocol              October 2026
   uv-hash-pragma    = "pragma" SP "uv-hash" SP artifact-hash LF
   uv-push-ok-pragma = "pragma" SP "uv-push-ok" LF
   uv-pull-only-pragma =
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 53]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
                      "pragma" SP "uv-pull-only" LF
   ci-lock-pragma    = "pragma" SP "ci-lock" SP artifact-hash
                      SP ci-lock-client-id LF
@@ -2981,6 +3130,14 @@ Internet-Draft            Fossil Sync Protocol              October 2026
   send-private-pragma =
                      "pragma" SP "send-private" LF
   send-catalog-pragma =
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 56]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
+
                      "pragma" SP "send-catalog" LF
   client-url-pragma = "pragma" SP "client-url" SP fossilized LF
 req-links-pragma  = "pragma" SP "req-links" LF
@@ -3018,14 +3175,6 @@ link-pragma       = "pragma" SP "link" SP link-url SP link-arg SP link-mtime LF
 
   ; § B.8  Error signalling (§10)
 
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 54]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
   error-card        = "error" SP fossilized LF
   message-card      = "message" SP fossilized LF
 
@@ -3037,6 +3186,13 @@ Appendix C.  Anomalies
    fossilized TEXT (Section 10.1); it is rendered here as words for
    readability.  Clients only warn locally, stop the reply-card loop,
    and then evaluate ordinary continuation.  Section 5.2 governs.
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 57]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
    Cumulative multi-login permissions. :: Withdrawn.  A second login in
    one request is fatal.  One successful login unions capabilities only
@@ -3074,14 +3230,6 @@ Appendix D.  Changes in This Revision
       separated tokens, and other mentions of the phrase refer to
       Section 5.2.  Normative change.
 
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 55]
-
-Internet-Draft            Fossil Sync Protocol              October 2026
-
-
    *  Section 5.3: N in the closing timestamp comment is defined as the
       count of errors the server raised, with the three refusals
       Fossil's server leaves out of its count, and receivers MUST NOT
@@ -3090,6 +3238,17 @@ Internet-Draft            Fossil Sync Protocol              October 2026
    *  Section 5.2: A note records that Fossil URL-encodes the text of
       the file, cfile, and uvfile handler errors; senders SHOULD
       fossilize as for every other error.  Informative note.
+
+
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 58]
+
+Internet-Draft            Fossil Sync Protocol              October 2026
+
 
    *  Section 6.4: A login failure ends card parsing without rolling
       back the request; the server still performs end-of-request steps
@@ -3130,10 +3289,19 @@ Internet-Draft            Fossil Sync Protocol              October 2026
       of Section 3.1, the reply processing of Section 3.2, and
       Section 9.1 say the same.  Normative change.
 
+   *  Section 9: The pragma names that draft-fossil-sparse-cone and
+      draft-fossil-horizon define are listed, each with its direction,
+      as extension pragmas that a receiver which does not implement them
+      ignores.  Editorial.
 
 
 
-Hipp, et al.              Expires 19 April 2027                [Page 56]
+
+
+
+
+
+Hipp, et al.              Expires 19 April 2027                [Page 59]
 
 Internet-Draft            Fossil Sync Protocol              October 2026
 
@@ -3156,6 +3324,18 @@ Internet-Draft            Fossil Sync Protocol              October 2026
       enabled, and a client MUST recognize a refusal by its leading
       text.  Normative change.
 
+   *  Section 6.6: The capability list defines Setup s, which implies
+      Admin and only a Setup holder can grant; no card in this document
+      requires it, and an extension that requires it says so.
+      Editorial.
+
+   *  Section 9.3.1: A new subsection describes signed erasures, an
+      extension to /shun exchange: the /shun row serialization, the e1:
+      comment grammar and its signed message, the pinned erasure-key
+      setting, reqconfig /shun on every pull and sync session, and the
+      acceptance of a pushed row a pinned key verifies from a requester
+      whose push was accepted.  Normative change.
+
 Authors' Addresses
 
    D. Richard Hipp (editor)
@@ -3177,16 +3357,4 @@ Authors' Addresses
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-Hipp, et al.              Expires 19 April 2027                [Page 57]
+Hipp, et al.              Expires 19 April 2027                [Page 60]

@@ -515,10 +515,11 @@ func (m *Memo) lookupCone(key string) *memoCone {
 }
 
 // cutKey names a horizon's cut, which neither its depth nor the request's
-// path members change.
+// path members change; held entries (§6.1) do change the served set.
 type cutKey struct {
 	hash string
 	rule cone.HorizonRule
+	held string
 }
 
 // memoCut is a horizon's cut over a store lineage: the held set it walked
@@ -549,7 +550,7 @@ func (m *Memo) lookupCut(key cutKey) *memoCut {
 // reachability walk with one visited set, so walking the new roots into
 // the old sets is walking every root.
 func (v *MemoView) cut(ctx context.Context, q db.Querier, h cone.Horizon) (*memoCut, error) {
-	key := cutKey{hash: h.Hash(), rule: h.Rule()}
+	key := cutKey{hash: h.Hash(), rule: h.Rule(), held: h.HeldKey()}
 	prev := v.cuts[key]
 	if prev == nil {
 		prev = v.memo.lookupCut(key)
@@ -565,7 +566,11 @@ func (v *MemoView) cut(ctx context.Context, q db.Querier, h cone.Horizon) (*memo
 	if err != nil {
 		return nil, fmt.Errorf("horizon: C: %w", err)
 	}
-	k, err := v.store.graph.HeldSet(ctx, c, h.Rule())
+	extra, err := horizon.ResolveHeldEntries(q, h.Held())
+	if err != nil {
+		return nil, err
+	}
+	k, err := v.store.graph.ServedSet(ctx, c, h.Rule(), extra)
 	if errors.Is(err, horizon.ErrNotHeld) {
 		return v.keepCut(&memoCut{key: key, lineage: v.store.lineage}), nil
 	}
@@ -642,7 +647,7 @@ func (v *MemoView) HeldSet(ctx context.Context, q db.Querier, h cone.Horizon) ([
 	if v == nil || ctx == nil || q == nil {
 		panic("content.MemoView.HeldSet: nil view, context or querier")
 	}
-	key := cutKey{hash: h.Hash(), rule: h.Rule()}
+	key := cutKey{hash: h.Hash(), rule: h.Rule(), held: h.HeldKey()}
 	c := v.helds[key]
 	if c == nil {
 		c = v.memo.lookupHeld(key, v.store)
@@ -658,7 +663,11 @@ func (v *MemoView) HeldSet(ctx context.Context, q db.Querier, h cone.Horizon) ([
 		return nil, false, fmt.Errorf("horizon: C: %w", err)
 	}
 	if err == nil {
-		out.k, err = v.store.graph.HeldSet(ctx, rid, h.Rule())
+		extra, rerr := horizon.ResolveHeldEntries(q, h.Held())
+		if rerr != nil {
+			return nil, false, rerr
+		}
+		out.k, err = v.store.graph.ServedSet(ctx, rid, h.Rule(), extra)
 		if err != nil && !errors.Is(err, horizon.ErrNotHeld) {
 			return nil, false, err
 		}

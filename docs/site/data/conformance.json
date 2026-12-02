@@ -1,25 +1,25 @@
 {
-  "requirements": 636,
-  "covered": 636,
+  "requirements": 649,
+  "covered": 649,
   "partial": 0,
   "suites": [
     {
       "suite": "artifact",
       "title": "Artifact format",
       "draft": "draft-fossil-artifact-format-00",
-      "requirements": 115,
-      "covered": 115,
+      "requirements": 116,
+      "covered": 116,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 529,
+      "cases": 535,
       "rows": [
         {
           "id": "AF-3.1-1",
           "section": "3.1",
           "status": "COVERED",
-          "cases": 1,
+          "cases": 3,
           "text": "An artifact's name is the hash of its exact stored bytes, with nothing added, removed or transformed; a signed artifact's name covers its wrapper.",
           "notes": ""
         },
@@ -560,6 +560,14 @@
           "notes": ""
         },
         {
+          "id": "AF-4.7.7-1",
+          "section": "4.7.7",
+          "status": "COVERED",
+          "cases": 2,
+          "text": "An H card carries an escape-decoded thread title with no content validation, including an empty title (\"H \"), and classifies the artifact as a forum post.",
+          "notes": ""
+        },
+        {
           "id": "AF-4.7.8-1",
           "section": "4.7.8",
           "status": "COVERED",
@@ -731,7 +739,7 @@
           "id": "AF-5.4-3",
           "section": "5.4",
           "status": "COVERED",
-          "cases": 1,
+          "cases": 2,
           "text": "A forum post does not have both an H card and an I card.",
           "notes": ""
         },
@@ -819,7 +827,7 @@
           "id": "AF-6.3-2",
           "section": "6.3.2",
           "status": "COVERED",
-          "cases": 4,
+          "cases": 5,
           "text": "The R value is the MD5 of, for each file in comparator order, its name, a space, its decimal size, LF and its content, written as 32 lowercase digits.",
           "notes": ""
         },
@@ -2065,13 +2073,13 @@
       "suite": "sync",
       "title": "Sync protocol",
       "draft": "draft-fossil-sync-protocol-00",
-      "requirements": 169,
-      "covered": 169,
+      "requirements": 174,
+      "covered": 174,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 350,
+      "cases": 359,
       "rows": [
         {
           "id": "SP-3.2-1",
@@ -2686,7 +2694,7 @@
           "section": "6.6",
           "status": "COVERED",
           "cases": 6,
-          "text": "Server: each card is checked against its capability (o read, i write, g clone, x private, a admin) and an error is emitted when it is lacking.",
+          "text": "Server: each card is checked against its capability (o read, i write, g clone, x private, a admin, s setup) and an error is emitted when it is lacking.",
           "notes": ""
         },
         {
@@ -2717,7 +2725,7 @@
           "id": "SP-7.1-1",
           "section": "7.1",
           "status": "COVERED",
-          "cases": 3,
+          "cases": 5,
           "text": "Receiver: file HASH SIZE and file HASH DELTASRC SIZE carry exactly SIZE payload bytes with no trailing separator.",
           "notes": ""
         },
@@ -2925,7 +2933,7 @@
           "id": "SP-7.6-1",
           "section": "7.6",
           "status": "COVERED",
-          "cases": 5,
+          "cases": 6,
           "text": "Sender: to a peer whose recorded VERSION is below 20000, a SHA3 file or cfile, or a uvfile with a 64-hex HASH, is replaced by error Fossil version 2.0 or later required., and the rest of the message is still built.",
           "notes": ""
         },
@@ -3181,7 +3189,7 @@
           "id": "SP-9.1-1",
           "section": "9.1",
           "status": "COVERED",
-          "cases": 2,
+          "cases": 3,
           "text": "Server: a full client-version replaces the peer VERSION, DATE and TIME and is answered with a full server-version; a short one updates VERSION only and gets no reply.",
           "notes": ""
         },
@@ -3247,6 +3255,46 @@
           "status": "COVERED",
           "cases": 1,
           "text": "Server: a config card requires Admin; otherwise it emits error not authorized to push configuration and applies nothing.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-1",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Sender/Receiver: /shun rows travel as config /shun with MTIME 'UUID' scom 'SCOM'; signed erasures use e1:SIG:NOT-BEFORE:KIND[ REASON] signed with Ed25519 over zit-erasure-v1 LF PROJECT-CODE LF UUID LF MTIME LF NOT-BEFORE LF KIND LF REASON.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-2",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Client: adopts erasure-key (64 lowercase hex) from scalar /config on clone only; ordinary pull, push or sync never changes it, and a repository with no erasure-key neither applies nor accepts signed rows.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-3",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Client: sends reqconfig /shun on round 0 of pull/sync (and pushes carrying rows), records outside clone only rows verified against its pinned erasure-key, and pushes missing verified rows on the next round as config /shun cards after every other card.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-4",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Server: when pinning erasure-key, accepts pushed config /shun from a Write-authorized push when verified against that key (Admin not required) and refuses any other pushed /shun row with error not authorized to push configuration before any content of the request is stored; without erasure-key applies the Admin rule.",
+          "notes": ""
+        },
+        {
+          "id": "SP-9.3.1-5",
+          "section": "9.3.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Receiver: folds /shun rows per UUID: plain rows shun immediately, otherwise newest verified row decides (erase active at clock \u003e= NOT-BEFORE, cancel neutralizes newest prior erase only when cancel MTIME \u003c erase NOT-BEFORE, unverified rows inert); once active, records plain row with SCOM \"erasure applied\".",
           "notes": ""
         },
         {
@@ -3431,13 +3479,13 @@
       "suite": "submanifest",
       "title": "Sub-manifests",
       "draft": "draft-fossil-submanifests-00",
-      "requirements": 76,
-      "covered": 76,
+      "requirements": 77,
+      "covered": 77,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 143,
+      "cases": 144,
       "rows": [
         {
           "id": "SM-3.1-1",
@@ -3848,6 +3896,14 @@
           "notes": ""
         },
         {
+          "id": "SM-6.3-8",
+          "section": "6.3",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Pushing any of the three sub-manifest settings requires Setup (s), not Admin (a) alone; a server refuses an Admin without Setup with error not authorized to push configuration and leaves the setting unchanged.",
+          "notes": ""
+        },
+        {
           "id": "SM-6.4-1",
           "section": "6.4",
           "status": "COVERED",
@@ -4053,13 +4109,13 @@
       "suite": "sparsecone",
       "title": "Sparse cones",
       "draft": "draft-fossil-sparse-cone-00",
-      "requirements": 63,
-      "covered": 63,
+      "requirements": 66,
+      "covered": 66,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 121,
+      "cases": 124,
       "rows": [
         {
           "id": "SC-2-1",
@@ -4186,7 +4242,7 @@
           "section": "3.4",
           "status": "COVERED",
           "cases": 1,
-          "text": "Members are literal path prefixes; glob and pattern members are not part of the mechanism.",
+          "text": "A cone may carry the parents property, which changes no member decision and covers an undecided path when its directory is the root or a proper ancestor directory of an inclusion; exclusions still exclude and a cone with no path members cannot carry the property.",
           "notes": ""
         },
         {
@@ -4194,15 +4250,7 @@
           "section": "3.4",
           "status": "COVERED",
           "cases": 1,
-          "text": "A member names a directory subtree or a single file with equal standing.",
-          "notes": ""
-        },
-        {
-          "id": "SC-3.4-3",
-          "section": "3.4",
-          "status": "COVERED",
-          "cases": 1,
-          "text": "A metacharacter in a member is a literal character of the path: it is never expanded, and the member may be refused.",
+          "text": "A cone carrying the parents property serializes under a distinct version so a reader predating the property refuses it, and range classification treats ranges that may hold a parents-covered path as intersecting the cone.",
           "notes": ""
         },
         {
@@ -4210,20 +4258,44 @@
           "section": "3.5",
           "status": "COVERED",
           "cases": 1,
-          "text": "Amending a cone by wholesale replacement and by member addition or removal are equivalent, and the incremental form should be offered.",
+          "text": "Members are literal path prefixes; glob and pattern members are not part of the mechanism.",
           "notes": ""
         },
         {
           "id": "SC-3.5-2",
           "section": "3.5",
           "status": "COVERED",
-          "cases": 4,
-          "text": "Widening fetches what the cone newly covers (the policy form of demand fetch).",
+          "cases": 1,
+          "text": "A member names a directory subtree or a single file with equal standing.",
           "notes": ""
         },
         {
           "id": "SC-3.5-3",
           "section": "3.5",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "A metacharacter in a member is a literal character of the path: it is never expanded, and the member may be refused.",
+          "notes": ""
+        },
+        {
+          "id": "SC-3.6-1",
+          "section": "3.6",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "Amending a cone by wholesale replacement and by member addition or removal are equivalent, and the incremental form should be offered.",
+          "notes": ""
+        },
+        {
+          "id": "SC-3.6-2",
+          "section": "3.6",
+          "status": "COVERED",
+          "cases": 4,
+          "text": "Widening fetches what the cone newly covers (the policy form of demand fetch).",
+          "notes": ""
+        },
+        {
+          "id": "SC-3.6-3",
+          "section": "3.6",
           "status": "COVERED",
           "cases": 1,
           "text": "Narrowing dematerializes and leaves reclamation to explicit compaction.",
@@ -4478,6 +4550,14 @@
           "notes": ""
         },
         {
+          "id": "SC-6.1-3",
+          "section": "6.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "A cone with the parents property sends inclusions as pragma cone-parents instead of pragma cone; a request carrying both spellings is malformed and served densely without cone-served, and a peer that ignores cone-parents degrades via local filtering.",
+          "notes": ""
+        },
+        {
           "id": "SC-6.2-1",
           "section": "6.2",
           "status": "COVERED",
@@ -4571,13 +4651,13 @@
       "suite": "horizon",
       "title": "Horizons",
       "draft": "draft-fossil-horizon-00",
-      "requirements": 76,
-      "covered": 76,
+      "requirements": 79,
+      "covered": 79,
       "partial": 0,
       "deviation": 0,
       "failing": 0,
       "gap": 0,
-      "cases": 161,
+      "cases": 164,
       "rows": [
         {
           "id": "HZ-1.1-1",
@@ -4988,6 +5068,14 @@
           "notes": ""
         },
         {
+          "id": "HZ-6.1-3",
+          "section": "6.1",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "A structural clone states its held entries (check-ins it holds whose primary parent it does not, excluding C and unseeded delta baselines) via pragma horizon-held on every structural request, at most 1024, and sends no cursor when its held entries changed.",
+          "notes": ""
+        },
+        {
           "id": "HZ-6.2-1",
           "section": "6.2",
           "status": "COVERED",
@@ -5120,7 +5208,23 @@
           "section": "6.2.7",
           "status": "COVERED",
           "cases": 7,
-          "text": "An origin resolves a horizon-name over its dense repository: a well-formed full hash (40 or 64 hex digits) is looked up as a hash first and names that check-in if one has it, otherwise it is tried as a symbolic name; tip is the most recent check-in; any other name is the most recent check-in carrying sym-\u003cname\u003e as an active tag (singleton or propagated, not cancelled), covering branches and tags alike; most recent means the highest event mtime with a tie going to the lexicographically lowest full hash, never a local row number, and a hash prefix is never accepted; it then steps back depth times along primary parents, stopping at a check-in with none. Before any file card and before horizon-served it emits pragma horizon-resolved \u003chash\u003e \u003csteps\u003e, C's full hash and the steps taken, and serves the request as if it carried pragma horizon \u003chash\u003e \u003crule\u003e, minting any seed for that C.",
+          "text": "An origin resolves a horizon-name over its dense repository: a well-formed full hash (40 or 64 hex digits) is looked up as a hash first and names that check-in if one has it, otherwise it is tried as a symbolic name; tip is the most recent check-in; any other name is the most recent check-in carrying sym-\u003cname\u003e as an active tag (singleton or propagated, not cancelled), covering branches and tags alike; most recent means the highest event mtime, dropping any tied candidate another descends from through any parent (merge parents included) before the lexicographically lowest full hash decides, never a local row number, and a hash prefix is never accepted; it then steps back depth times along primary parents, stopping at a check-in with none. Before any file card and before horizon-served it emits pragma horizon-resolved \u003chash\u003e \u003csteps\u003e, C's full hash and the steps taken, and serves the request as if it carried pragma horizon \u003chash\u003e \u003crule\u003e, minting any seed for that C.",
+          "notes": ""
+        },
+        {
+          "id": "HZ-6.2-22",
+          "section": "6.2",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "An origin answering a structural request serves the served set (K union descendants of each stated held entry it holds as a check-in), seeds the served set's entries, ignores surplus beyond 1024, unknown hashes, and horizon-held on content requests, and keys its classification memo on the held entries.",
+          "notes": ""
+        },
+        {
+          "id": "HZ-6.2-23",
+          "section": "6.2.7",
+          "status": "COVERED",
+          "cases": 1,
+          "text": "When candidates for a named horizon tie on event mtime, any candidate that another descends from through any parent (primary or merge) is dropped before the lexicographically lowest full hash decides.",
           "notes": ""
         },
         {

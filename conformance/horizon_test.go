@@ -32,7 +32,8 @@ func horizonSuiteCases() []Case {
 	return append([]Case{horizonCanonical, horizonUnknownVersion, horizonHeldSetRules,
 		horizonHeldSetRecomputed, horizonHeldSetClosed}, slices.Concat(horizonContentCases(), horizonSyncCases(),
 		horizonServeCases(), horizonCLICases(), horizonCursorCases(), horizonSeedCases(), horizonSigningCases(), horizonStructuralCases(), horizonDeepenCases(), horizonDeltaCases(), horizonNodesCases(), horizonNamesCases(), horizonSeedRefuseCases(), horizonSeedBindCases(), horizonSeedDateCases(), horizonReceiveCases(),
-		horizonSeedFillCases(), horizonSeedLabelCases(), horizonNamedMoreCases(), horizonPeerCases())...)
+		horizonSeedFillCases(), horizonSeedLabelCases(), horizonNamedMoreCases(), horizonPeerCases(),
+		horizonHeldCases())...)
 }
 
 var (
@@ -94,25 +95,28 @@ func TestHorizon(t *testing.T) {
 
 	check(t, horizonUnknownVersion, func(t *testing.T) error {
 		// A version-2 cone with one inclusion, relabelled as each version
-		// above the horizon's: a reader that skipped the version would see
-		// "src".
-		for v := byte(4); v < 8; v++ {
+		// above the parents-horizon form (v5): a reader that skipped the
+		// version would see "src".
+		for v := byte(6); v < 10; v++ {
 			forged := []byte{0, v, 1, 0, 3, 0, 's', 'r', 'c'}
 			if c, err := cone.Parse(forged); err == nil {
 				return expectf("serialized version %d read as %v", v, c)
 			}
 		}
-		// Version 3 is the horizon's: a version-2 body under it is no
-		// horizon and is refused, as is a malformed horizon.
+		// Version 3 is the horizon's, and versions 4 and 5 carry the parents
+		// property (which requires at least one path member): a version-2 body
+		// under v3, a malformed horizon, or v4/v5 with zero members is refused.
 		malformed := [][]byte{
 			{0, 3, 1, 0, 3, 0, 's', 'r', 'c'},
 			append([]byte{0, 3, 0, 2, 0, 40}, horizonHash...),
 			append([]byte{0, 3, 0, 0, 2, 40}, horizonHash...),
 			append([]byte{0, 3, 0, 0, 0, 39}, horizonHash[:39]...),
+			{0, 4, 0},
+			append([]byte{0, 5, 0, 0, 0, 40}, horizonHash...),
 		}
 		for _, forged := range malformed {
 			if c, err := cone.Parse(forged); err == nil {
-				return expectf("malformed version 3 % x read as %v", forged, c)
+				return expectf("malformed cone % x read as %v", forged, c)
 			}
 		}
 		return nil

@@ -66,9 +66,10 @@ func HeldSet(ctx context.Context, q db.Querier, c libfossil.FslID, rule cone.Hor
 	return heldSet(ctx, q, c, rule, heldSetNodes)
 }
 
-// Place returns the held set of h, naming C by its hash. placed is false
-// when the repository does not hold C as a check-in: such a horizon names no
-// held set, and each caller decides what that means for it.
+// Place returns the held set (or served set, when h carries held entries per
+// §6.1) of h, naming C by its hash. placed is false when the repository does
+// not hold C as a check-in: such a horizon names no held set, and each caller
+// decides what that means for it.
 func Place(ctx context.Context, q db.Querier, h cone.Horizon) (k []libfossil.FslID, placed bool, err error) {
 	if ctx == nil || q == nil {
 		panic("horizon.Place: nil context or querier")
@@ -81,11 +82,67 @@ func Place(ctx context.Context, q db.Querier, h cone.Horizon) (k []libfossil.Fsl
 	if err != nil {
 		return nil, false, fmt.Errorf("horizon: C: %w", err)
 	}
-	k, err = HeldSet(ctx, q, c, h.Rule())
+	extra, err := ResolveHeldEntries(q, h.Held())
+	if err != nil {
+		return nil, false, err
+	}
+	k, err = ServedSet(ctx, q, c, h.Rule(), extra)
 	if errors.Is(err, ErrNotHeld) {
 		return nil, false, nil
 	}
 	return k, err == nil, err
+}
+
+// ResolveHeldEntries maps stated horizon-held hashes (§6.1) to the rids the
+// repository holds as check-ins, ignoring unknown, phantom, or non-check-in
+// hashes.
+func ResolveHeldEntries(q db.Querier, hashes []string) ([]libfossil.FslID, error) {
+	if q == nil {
+		panic("horizon.ResolveHeldEntries: nil querier")
+	}
+	if len(hashes) == 0 {
+		return nil, nil
+	}
+	raw, err := json.Marshal(hashes)
+	if err != nil {
+		return nil, fmt.Errorf("horizon: held entries: %w", err)
+	}
+	query := fmt.Sprintf(
+		`SELECT b.rid FROM blob b WHERE b.uuid IN (SELECT value FROM json_each(?1)) AND `+
+			heldCheckinSQL+` ORDER BY b.rid`, "b.rid")
+	rows, err := q.Query(query, string(raw))
+	if err != nil {
+		return nil, fmt.Errorf("horizon: held entries: %w", err)
+	}
+	defer rows.Close()
+	var out []libfossil.FslID
+	for rows.Next() {
+		var rid libfossil.FslID
+		if err := rows.Scan(&rid); err != nil {
+			return nil, fmt.Errorf("horizon: held entries: %w", err)
+		}
+		out = append(out, rid)
+	}
+	return out, rows.Err()
+}
+
+// ServedSet returns the served set of §6.1: HeldSet(c, rule) union every
+// descendant of each held check-in in extra.
+func ServedSet(
+	ctx context.Context, q db.Querier, c libfossil.FslID, rule cone.HorizonRule,
+	extra []libfossil.FslID,
+) ([]libfossil.FslID, error) {
+	if len(extra) == 0 {
+		return heldSet(ctx, q, c, rule, heldSetNodes)
+	}
+	if ctx == nil || q == nil {
+		panic("horizon.ServedSet: nil context or querier")
+	}
+	g, err := loadGraph(ctx, q, heldSetNodes)
+	if err != nil {
+		return nil, err
+	}
+	return g.ServedSet(ctx, c, rule, extra)
 }
 
 func heldSet(ctx context.Context, q db.Querier, c libfossil.FslID, rule cone.HorizonRule, limit int) ([]libfossil.FslID, error) {
@@ -252,16 +309,30 @@ func (g *Graph) addEdges(ctx context.Context, q db.Querier, query string, limit 
 // HeldSet returns the held set K of check-in c under rule over g, as the
 // package's HeldSet does over the store g was read from.
 func (g *Graph) HeldSet(ctx context.Context, c libfossil.FslID, rule cone.HorizonRule) ([]libfossil.FslID, error) {
+	return g.ServedSet(ctx, c, rule, nil)
+}
+
+// ServedSet returns the served set of §6.1 over g: K together with every
+// descendant of each held check-in in extra.
+func (g *Graph) ServedSet(
+	ctx context.Context, c libfossil.FslID, rule cone.HorizonRule, extra []libfossil.FslID,
+) ([]libfossil.FslID, error) {
 	if g == nil || ctx == nil {
-		panic("horizon.Graph.HeldSet: nil graph or context")
+		panic("horizon.Graph.ServedSet: nil graph or context")
 	}
 	if !g.held[c] {
 		return nil, fmt.Errorf("%w: rid=%d", ErrNotHeld, c)
 	}
-	return g.heldSet(ctx, c, rule, heldSetNodes)
+	return g.servedSet(ctx, c, rule, extra, heldSetNodes)
 }
 
 func (g *Graph) heldSet(ctx context.Context, c libfossil.FslID, rule cone.HorizonRule, limit int) ([]libfossil.FslID, error) {
+	return g.servedSet(ctx, c, rule, nil, limit)
+}
+
+func (g *Graph) servedSet(
+	ctx context.Context, c libfossil.FslID, rule cone.HorizonRule, extra []libfossil.FslID, limit int,
+) ([]libfossil.FslID, error) {
 	if rule != cone.RuleDescendants && rule != cone.RuleLeaves {
 		panic("horizon.HeldSet: unknown rule")
 	}
@@ -275,6 +346,14 @@ func (g *Graph) heldSet(ctx context.Context, c libfossil.FslID, rule cone.Horizo
 	}
 	if rule == cone.RuleLeaves {
 		if err := addLeafMeetings(&w, g, c, k); err != nil {
+			return nil, err
+		}
+	}
+	for _, rid := range extra {
+		if !g.held[rid] {
+			continue
+		}
+		if err := w.run(rid, g.children, k, nil); err != nil {
 			return nil, err
 		}
 	}
@@ -297,6 +376,13 @@ func (g *Graph) heldSet(ctx context.Context, c libfossil.FslID, rule cone.Horizo
 // is the reclassification an origin records when the fill arrives.
 func (g *Graph) JoinedAfter(ctx context.Context, c libfossil.FslID, rule cone.HorizonRule,
 	k []libfossil.FslID, cursor int64) (bool, error) {
+	return g.ServedJoinedAfter(ctx, c, rule, nil, k, cursor)
+}
+
+// ServedJoinedAfter is JoinedAfter for the served set (§6.1, §6.2.6) that
+// also includes descendants of extra held entries.
+func (g *Graph) ServedJoinedAfter(ctx context.Context, c libfossil.FslID, rule cone.HorizonRule,
+	extra, k []libfossil.FslID, cursor int64) (bool, error) {
 	if g == nil || ctx == nil {
 		panic("horizon.Graph.JoinedAfter: nil graph or context")
 	}
@@ -307,8 +393,8 @@ func (g *Graph) JoinedAfter(ctx context.Context, c libfossil.FslID, rule cone.Ho
 		return false, nil // nothing of K lies at or below the cursor
 	}
 	then := map[libfossil.FslID]bool{}
+	w := walk{ctx: ctx, limit: heldSetNodes, through: libfossil.FslID(cursor)}
 	if int64(c) <= cursor {
-		w := walk{ctx: ctx, limit: heldSetNodes, through: libfossil.FslID(cursor)}
 		if err := w.run(c, g.children, then, nil); err != nil {
 			return false, err
 		}
@@ -316,6 +402,14 @@ func (g *Graph) JoinedAfter(ctx context.Context, c libfossil.FslID, rule cone.Ho
 			if err := addLeafMeetings(&w, g, c, then); err != nil {
 				return false, err
 			}
+		}
+	}
+	for _, rid := range extra {
+		if !g.held[rid] || int64(rid) > cursor {
+			continue
+		}
+		if err := w.run(rid, g.children, then, nil); err != nil {
+			return false, err
 		}
 	}
 	for _, rid := range k {

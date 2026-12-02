@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-02
+
+### Added
+
+- Signed erasures over sync (draft-fossil-sync-protocol-00 §9.3.1): Ed25519
+  `e1:` rows in the `shun` table, clone-only `erasure-key` configuration,
+  round-0 `reqconfig /shun` and trailing `config /shun` exchange, and
+  Write-authorized verification with rollback on refusal (#538).
+- Sparse cone `parents` property and `pragma cone-parents` wire negotiation
+  (draft-fossil-sparse-cone-00 §3.4, §6.1), including `(*Cone).Parents()` and
+  `(*Cone).WithParents(bool)` plus v4/v5 serialization (#537).
+- Horizon `pragma horizon-held` served-set advertisement and mtime-tie ancestry
+  drop (draft-fossil-horizon-00 §6.2.7) (#536).
+- Empty `H ` forum-post cards (draft-fossil-artifact-format-00 §4.7.7) and
+  Setup (`s`) capability enforcement on sub-manifest config pushes
+  (draft-fossil-submanifests-00 §6.3) (#535).
+- Conformance suite AST completeness check, RFC Appendix A byte vectors for
+  artifact and sync tests, and CI interop against `zit 0.14.22` under both
+  `modernc` and `ncruces` (#533, #534).
+
+### Changed
+
+- Updated dependencies across the root module and submodules:
+  `github.com/ncruces/go-sqlite3` to `v0.38.2` (registering the FTS5
+  auto-extension for wasm v6 in `db/driver/ncruces v0.4.0`),
+  `modernc.org/sqlite` to `v1.64.0` (`db/driver/modernc v0.4.0`),
+  `github.com/alecthomas/kong` to `v1.17.0`, `golang.org/x/crypto` to `v0.59.0`,
+  and `go.opentelemetry.io/otel*` to `v1.47.0` (`observer/otel v0.3.0`)
+  (#532, #539, #540).
+
 ## [0.17.0] - 2026-10-31
 
 ### Added
